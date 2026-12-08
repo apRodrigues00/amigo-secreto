@@ -1,0 +1,153 @@
+rules_version = '2';
+
+// =============================================================================
+// Amigo Secreto Natalino — Regras de segurança (Firebase plano Spark)
+//
+// Princípios:
+//  • participants/{pid}  → perfis públicos (nome, foto, presentes). NÃO guardam
+//                          tokens, códigos nem resultados do sorteio.
+//  • invites/{token}     → o token (ID secreto) é a "chave" do participante.
+//                          Só `get` público; o participante só pode marcar
+//                          que já viu a rodada atual.
+//  • codes/{1234}        → atalho do código de 4 dígitos para o token. Só `get`.
+//  • draws/{token}       → quem cada pessoa tirou. Ninguém lista. Leitura só
+//                          para quem NÃO está logado (o fluxo do participante usa
+//                          uma instância do Firebase sem Auth). O admin logado
+//                          apenas ESCREVE: qualquer leitura dele é recusada aqui.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'dev.aprodrigues@gmail.com'
+        && request.auth.token.email_verified == true;
+      // Para travar por UID depois do primeiro login, troque o corpo acima por:
+      // return request.auth != null && request.auth.uid == 'COLE_AQUI_O_SEU_UID';
+    }
+
+    function isGuest() {
+      return request.auth == null;
+    }
+
+    function eventPath() {
+      return /databases/$(database)/documents/event/current;
+    }
+
+    function isShortString(value, minSize, maxSize) {
+      return value is string && value.size() >= minSize && value.size() <= maxSize;
+    }
+
+    function validEvent(data) {
+      return data.keys().hasAll(['status', 'round', 'title', 'partyDate', 'partyPlace', 'budget'])
+        && data.keys().hasOnly(['status', 'round', 'title', 'partyDate', 'partyPlace', 'budget', 'updatedAt'])
+        && data.status in ['preparing', 'active', 'paused']
+        && data.round is int && data.round >= 0
+        && isShortString(data.title, 1, 80)
+        && isShortString(data.partyDate, 0, 80)
+        && isShortString(data.partyPlace, 0, 120)
+        && isShortString(data.budget, 0, 40);
+    }
+
+    function validPhoto(photo) {
+      return photo == null
+        || (photo is string
+            && photo.size() <= 200000
+            && photo.matches('^data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function validParticipant(data) {
+      return data.keys().hasAll(['name', 'photo', 'gifts', 'createdAt'])
+        && data.keys().hasOnly(['name', 'photo', 'gifts', 'createdAt', 'updatedAt'])
+        && isShortString(data.name, 1, 60)
+        && validPhoto(data.photo)
+        && data.gifts is list && data.gifts.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------- evento
+    match /event/{docId} {
+      allow read: if docId == 'current';
+      allow create: if isAdmin() && docId == 'current'
+        && validEvent(request.resource.data);
+      allow update: if isAdmin() && docId == 'current'
+        && validEvent(request.resource.data)
+        && request.resource.data.round >= resource.data.round;
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------- participantes
+    // `list` liberado para a tela "Quem vai participar". Cada foto fica no
+    // documento da própria pessoa (nunca agrupadas), longe do limite de 1 MB.
+    match /participants/{pid} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validParticipant(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------ convites
+    match /invites/{token} {
+      allow get: if true;
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && token.size() >= 20
+        && request.resource.data.keys().hasOnly(['participantId', 'shortCode', 'viewedRound', 'viewedAt'])
+        && request.resource.data.participantId is string
+        && request.resource.data.shortCode is string
+        && request.resource.data.shortCode.matches('^[0-9]{4}$')
+        && request.resource.data.viewedRound == 0
+        && request.resource.data.viewedAt == null;
+
+      // O participante (sem login) só registra que abriu a rodada ATUAL.
+      allow update: if isGuest()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedRound', 'viewedAt'])
+        && get(eventPath()).data.status == 'active'
+        && request.resource.data.viewedRound == get(eventPath()).data.round
+        && request.resource.data.viewedAt == request.time
+        && exists(/databases/$(database)/documents/draws/$(token))
+        && get(/databases/$(database)/documents/draws/$(token)).data.round == get(eventPath()).data.round;
+
+      allow delete: if isAdmin();
+    }
+
+    // ----------------------------------------------------- código curto
+    match /codes/{code} {
+      allow get: if true;
+      allow list: if false;
+      // `create` (nunca `update`): um código já usado não pode ser sobrescrito.
+      allow create: if isAdmin()
+        && code.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['token'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------ sorteio
+    match /draws/{token} {
+      allow get: if isGuest();   // admin logado: leitura sempre recusada
+      allow list: if false;      // ninguém lista os pares
+
+      // Só o admin grava (via writeBatch atômico junto com o evento).
+      // Sem get()/getAfter() aqui de propósito: o limite de 20 consultas por
+      // batch travaria sorteios com mais de ~20 pessoas em produção.
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['receiverId', 'round'])
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId.size() > 0
+        && request.resource.data.round is int
+        && request.resource.data.round >= 1;
+
+      allow delete: if isAdmin();
+    }
+
+    // Qualquer outro caminho: negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
