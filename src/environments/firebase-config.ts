@@ -15,4 +15,4 @@ export const firebaseConfig = {
  * Formato: 935762329835-xxxxxxxx.apps.googleusercontent.com
  * Vazio = usa o popup do Firebase (funciona igual, sem One Tap).
  */
-export const googleWebClientId = '';
+export const googleWebClientId = '935762329835-ckoo7vjk0om8nlel40gpjn2uoel8lm3l.apps.googleusercontent.com';
