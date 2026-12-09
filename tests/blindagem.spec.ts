@@ -122,9 +122,55 @@ describe('simulador: sandbox sem nenhum acesso de escrita', () => {
     expect(src).not.toMatch(/\bwriteJson\(|\blocalStorage\./);
   });
 
-  it('a rota fica protegida pelo login do organizador (filha do adminGuard)', () => {
+  it('a rota fica protegida pelo login do organizador (filha dos guards do admin)', () => {
     const routes = source('features/admin/admin.routes.ts');
-    const guarded = routes.slice(routes.indexOf('canActivate: [adminGuard]'));
+    const guarded = routes.slice(routes.indexOf('canMatch: [adminCanMatch]'));
     expect(guarded).toMatch(/path: 'simulador'/);
+  });
+});
+
+describe('rotas do painel blindadas', () => {
+  const routes = source('features/admin/admin.routes.ts');
+
+  it('a área do painel usa canMatch + canActivate + canActivateChild', () => {
+    expect(routes).toMatch(/canMatch: \[adminCanMatch\]/);
+    expect(routes).toMatch(/canActivate: \[adminCanActivate\]/);
+    expect(routes).toMatch(/canActivateChild: \[adminCanActivateChild\]/);
+  });
+
+  it('só a tela de login fica fora dos guards; todas as outras são filhas protegidas', () => {
+    const guardIndex = routes.indexOf('canMatch: [adminCanMatch]');
+    const paths = [...routes.matchAll(/path: '([^']*)'/g)].map((m) => ({ path: m[1], at: m.index ?? 0 }));
+    const before = paths.filter((p) => p.at < guardIndex);
+    // o último path antes dos guards é a própria rota pai protegida ('')
+    expect(before.at(-1)?.path).toBe('');
+    expect(before.slice(0, -1).map((p) => p.path)).toEqual(['entrar']);
+    for (const expected of ['participante/novo', 'participante/:id', 'simulador', 'festa']) {
+      expect(paths.find((p) => p.path === expected)?.at ?? -1, expected).toBeGreaterThan(guardIndex);
+    }
+  });
+
+  it('o guard exige o admin exato (não basta estar logado) e espera o Auth', () => {
+    const auth = source('features/admin/admin-auth.ts');
+    expect(auth).toMatch(/authStateReady\(\)/);
+    expect(auth).toMatch(/await auth\.ready;\s*return auth\.isAdmin\(\)/);
+    expect(auth).toMatch(/emailVerified === true/);
+    expect(auth).not.toMatch(/return !!user\s*;/);
+  });
+
+  it('as telas públicas e do participante não têm link para o /admin', () => {
+    const publicFiles = files.filter(
+      (f) => !f.path.startsWith('features/admin/') && !f.path.startsWith('features/simulator/'),
+    );
+    const offenders = publicFiles.filter((f) => /routerLink="\/admin|href="\/admin|navigate(ByUrl)?\(\[?'\/admin/.test(f.src));
+    expect(offenders.map((f) => f.path)).toEqual([]);
+  });
+
+  it('o /admin é carregado sob demanda (lazy), separado do app do participante', () => {
+    const app = source('app.routes.ts');
+    expect(app).toMatch(/path: 'admin',\s*loadChildren: \(\) => import\('\.\/features\/admin\/admin\.routes'\)/);
+    for (const f of files.filter((x) => !x.path.startsWith('features/admin/') && !x.path.startsWith('features/simulator/'))) {
+      expect(f.src, f.path).not.toMatch(/from '.*features\/admin\/|from 'firebase\/auth'/);
+    }
   });
 });
