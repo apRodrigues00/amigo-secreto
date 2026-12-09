@@ -42,13 +42,15 @@ service cloud.firestore {
 
     function validEvent(data) {
       return data.keys().hasAll(['status', 'round', 'title', 'partyDate', 'partyPlace', 'budget'])
-        && data.keys().hasOnly(['status', 'round', 'title', 'partyDate', 'partyPlace', 'budget', 'updatedAt'])
+        && data.keys().hasOnly(['status', 'round', 'title', 'partyDate', 'partyPlace', 'budget', 'notices', 'updatedAt'])
         && data.status in ['preparing', 'active', 'paused']
         && data.round is int && data.round >= 0
         && isShortString(data.title, 1, 80)
         && isShortString(data.partyDate, 0, 80)
         && isShortString(data.partyPlace, 0, 120)
-        && isShortString(data.budget, 0, 40);
+        && isShortString(data.budget, 0, 40)
+        // "Avisos" (brincadeiras): lista curta; regras não têm laço, então o tamanho de cada item é limitado no app.
+        && (!('notices' in data) || (data.notices is list && data.notices.size() <= 10));
     }
 
     function validPhoto(photo) {

@@ -13,7 +13,9 @@ import {
 import { dataOf, liveDoc, liveQuery } from '../../core/data/live';
 import {
   DEFAULT_EVENT,
+  MAX_NOTICES,
   MIN_PARTICIPANTS,
+  NOTICE_MAX_LENGTH,
   type EventDoc,
   type InviteDoc,
   type ParticipantDoc,
@@ -24,6 +26,8 @@ import { generateShortCode, generateToken } from '../../core/utils/random';
 import { AdminAuth } from './admin-auth';
 import { ADMIN_DB } from './admin-firebase';
 import { commitNewRound } from './draw-engine';
+
+export type EventDetails = Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget'> & { notices: string[] };
 
 export interface ParticipantInput {
   name: string;
@@ -104,13 +108,17 @@ export class AdminData {
     if (!snap.exists()) await setDoc(ref, { ...DEFAULT_EVENT, updatedAt: serverTimestamp() });
   }
 
-  async saveEventDetails(details: Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget'>): Promise<void> {
+  async saveEventDetails(details: EventDetails): Promise<void> {
     await this.ensureEvent();
     await updateDoc(doc(this.db, 'event', 'current'), {
       title: details.title.trim() || DEFAULT_EVENT.title,
       partyDate: details.partyDate.trim(),
       partyPlace: details.partyPlace.trim(),
       budget: details.budget.trim(),
+      notices: details.notices
+        .map((n) => n.trim().slice(0, NOTICE_MAX_LENGTH))
+        .filter(Boolean)
+        .slice(0, MAX_NOTICES),
       updatedAt: serverTimestamp(),
     });
   }

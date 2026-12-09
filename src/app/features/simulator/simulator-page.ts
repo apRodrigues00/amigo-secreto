@@ -339,7 +339,7 @@ export class SimulatorPage {
   }
 
   private eventDetails(): SimEventDetails {
-    const { title, partyDate, partyPlace, budget } = this.admin.event();
-    return { title, partyDate, partyPlace, budget };
+    const { title, partyDate, partyPlace, budget, notices } = this.admin.event();
+    return { title, partyDate, partyPlace, budget, notices };
   }
 }

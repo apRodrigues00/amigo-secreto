@@ -10,6 +10,8 @@ export interface EventDoc {
   partyDate: string;
   partyPlace: string;
   budget: string;
+  /** "Avisos" da festa: brincadeiras e recados divertidos, um por linha. Opcional (eventos antigos não têm). */
+  notices?: string[];
   updatedAt?: Timestamp;
 }
 
@@ -50,7 +52,10 @@ export const DEFAULT_EVENT: EventDoc = {
   partyDate: '',
   partyPlace: '',
   budget: '',
+  notices: [],
 };
 
 export const MIN_PARTICIPANTS = 3;
 export const MAX_GIFTS = 20;
+export const MAX_NOTICES = 10;
+export const NOTICE_MAX_LENGTH = 160;

@@ -312,6 +312,16 @@ describe('event', () => {
     await assertFails(updateDoc(doc(admin(), 'event/current'), { hacked: true }));
   });
 
+  it('avisos: lista opcional de até 10 itens', async () => {
+    await seed('preparing', 0);
+    const ref = () => doc(admin(), 'event/current');
+    await assertSucceeds(updateDoc(ref(), { notices: ['Quem chegar atrasado lava a louça 🍽️', 'Tio Zé, nada de pavê!'] }));
+    await assertSucceeds(updateDoc(ref(), { notices: [] }));
+    await assertFails(updateDoc(ref(), { notices: Array.from({ length: 11 }, (_, i) => `Aviso ${i}`) }));
+    await assertFails(updateDoc(ref(), { notices: 'não é lista' }));
+    await assertFails(updateDoc(doc(guest(), 'event/current'), { notices: ['Hack'] }));
+  });
+
   it('admin cria o evento inicial', async () => {
     await assertSucceeds(setDoc(doc(admin(), 'event/current'), event('preparing', 0)));
     await assertFails(setDoc(doc(admin(), 'event/outro'), event('preparing', 0)));

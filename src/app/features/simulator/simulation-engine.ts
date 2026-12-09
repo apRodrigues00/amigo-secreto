@@ -33,7 +33,7 @@ export interface SimPerson extends SimSeed {
 
 export type SimSource = 'fictional' | 'clone';
 
-export type SimEventDetails = Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget'>;
+export type SimEventDetails = Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget' | 'notices'>;
 
 /** 5 personagens natalinos prontos para testar antes de cadastrar a família. */
 export const FICTIONAL_CAST: readonly SimSeed[] = [
