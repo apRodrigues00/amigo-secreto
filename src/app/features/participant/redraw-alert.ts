@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
-import { InviteStore } from './invite.store';
+import { InviteFlow } from './invite-flow';
 
 @Component({
   selector: 'app-redraw-alert',
@@ -26,5 +26,5 @@ import { InviteStore } from './invite.store';
   `,
 })
 export class RedrawAlert {
-  protected readonly store = inject(InviteStore);
+  protected readonly store = inject(InviteFlow);
 }
