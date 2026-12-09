@@ -153,6 +153,20 @@ const GIFT_PREVIEW = 3;
         </div>
       }
 
+      <!-- Simulador -->
+      <div class="card sim-teaser">
+        <div class="flex flex-col gap-1">
+          <p class="text-xl font-bold">Quer testar antes?</p>
+          <p class="text-tinta-suave">
+            Faça um sorteio de mentirinha e veja as telas de cada participante. Nada do sorteio real é alterado.
+          </p>
+        </div>
+        <a routerLink="/admin/simulador" class="btn btn-secondary">
+          <app-icon name="flask" />
+          <span>Simular sorteio</span>
+        </a>
+      </div>
+
       <!-- Participantes -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h2 class="section-title m-0">Participantes ({{ data.total() }})</h2>

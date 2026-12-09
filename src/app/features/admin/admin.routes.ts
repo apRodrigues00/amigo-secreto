@@ -27,6 +27,12 @@ export default [
         title: 'Editar participante',
       },
       {
+        // Fica fora de features/admin: reutiliza as telas do participante, só em memória.
+        path: 'simulador',
+        loadComponent: () => import('../simulator/simulator-page').then((m) => m.SimulatorPage),
+        title: 'Simulador do sorteio',
+      },
+      {
         path: 'festa',
         loadComponent: () => import('./event-settings').then((m) => m.EventSettings),
         title: 'Dados da festa',
