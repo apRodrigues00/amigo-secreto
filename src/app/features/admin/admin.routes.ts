@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { adminGuard } from './admin-auth';
+import { adminCanActivate, adminCanActivateChild, adminCanMatch } from './admin-auth';
 
 export default [
   {
@@ -8,8 +8,11 @@ export default [
     title: 'Entrar · Painel do Amigo Secreto',
   },
   {
+    // TODA a área do painel (inclusive o simulador) fica sob os três guards.
     path: '',
-    canActivate: [adminGuard],
+    canMatch: [adminCanMatch],
+    canActivate: [adminCanActivate],
+    canActivateChild: [adminCanActivateChild],
     children: [
       {
         path: '',

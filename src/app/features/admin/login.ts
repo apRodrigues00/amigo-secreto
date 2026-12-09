@@ -27,15 +27,13 @@ type GoogleMode = 'loading' | 'gis' | 'popup';
         <h1 class="screen-title" appFocusOnInit>Painel do organizador</h1>
         @if (auth.user() === undefined) {
           <p class="screen-lead" role="status">Verificando…</p>
-        } @else if (auth.user() && !auth.isAdmin()) {
-          <p class="notice notice-danger" role="alert">
-            A conta <strong>{{ auth.user()?.email }}</strong> não tem permissão para organizar este Amigo Secreto.
-          </p>
-          <button type="button" class="btn btn-secondary btn-xl w-full" (click)="switchAccount()">
-            <app-icon name="logout" />
-            <span>Sair e entrar com outra conta</span>
-          </button>
         } @else {
+          @if (auth.rejectedEmail(); as email) {
+            <div class="notice notice-danger flex flex-col gap-1" role="alert">
+              <strong>Esta conta não tem permissão de administrador.</strong>
+              <span class="break-words">{{ email }} foi desconectada. Entre com a conta do organizador.</span>
+            </div>
+          }
           <p class="screen-lead">Entre com a sua conta Google para cadastrar participantes e liberar o sorteio.</p>
 
           <!-- Botão oficial "Fazer login com o Google" (Google Identity Services) -->
@@ -119,6 +117,7 @@ export class AdminLogin {
   }
 
   private async signInWithToken(idToken: string): Promise<void> {
+    this.auth.clearRejection();
     this.busy.set(true);
     this.error.set('');
     try {
@@ -131,6 +130,7 @@ export class AdminLogin {
   }
 
   protected async signInPopup(): Promise<void> {
+    this.auth.clearRejection();
     this.busy.set(true);
     this.error.set('');
     try {
@@ -140,10 +140,5 @@ export class AdminLogin {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  protected async switchAccount(): Promise<void> {
-    this.rendered = false;
-    await this.auth.signOut();
   }
 }
