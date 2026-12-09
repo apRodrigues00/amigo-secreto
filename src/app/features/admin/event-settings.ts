@@ -3,11 +3,13 @@ import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../shared/ui/toast';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
+import { MAX_NOTICES, NOTICE_MAX_LENGTH } from '../../core/models';
 import { AdminData } from './admin-data';
+import { GiftListEditor } from './gift-list-editor';
 
 @Component({
   selector: 'app-event-settings',
-  imports: [RouterLink, Icon, FocusOnInit],
+  imports: [RouterLink, Icon, FocusOnInit, GiftListEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen" animate.enter="screen-enter">
@@ -33,6 +35,18 @@ import { AdminData } from './admin-data';
           <label for="valor" class="field-label">Valor sugerido do presente</label>
           <input #v id="valor" class="field" maxlength="40" placeholder="Ex.: R$ 100" [value]="budget()" (input)="budget.set(v.value)" />
         </div>
+        <app-gift-list-editor
+          [(items)]="notices"
+          legend="Avisos 📢"
+          hint="Brincadeiras e recados divertidos para a família. Cada aviso aparece em uma linha, colorido, junto dos dados da festa."
+          placeholder="Ex.: Quem chegar atrasado lava a louça!"
+          itemLabel="Aviso"
+          addLabel="Adicionar aviso"
+          idPrefix="aviso"
+          [max]="maxNotices"
+          [maxLength]="noticeMaxLength"
+          [limitLabel]="'Limite de ' + maxNotices + ' avisos.'"
+        />
         <p class="field-error" role="alert">{{ error() }}</p>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
           <app-icon name="check" />
@@ -50,6 +64,9 @@ export class EventSettings {
   protected readonly partyDate = signal('');
   protected readonly partyPlace = signal('');
   protected readonly budget = signal('');
+  protected readonly notices = signal<string[]>([]);
+  protected readonly maxNotices = MAX_NOTICES;
+  protected readonly noticeMaxLength = NOTICE_MAX_LENGTH;
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   private filled = false;
@@ -63,6 +80,7 @@ export class EventSettings {
         this.partyDate.set(e.partyDate);
         this.partyPlace.set(e.partyPlace);
         this.budget.set(e.budget);
+        this.notices.set([...(e.notices ?? [])]);
         this.filled = true;
       });
     });
@@ -77,6 +95,7 @@ export class EventSettings {
         partyDate: this.partyDate(),
         partyPlace: this.partyPlace(),
         budget: this.budget(),
+        notices: this.notices(),
       });
       this.toast.show('Dados da festa salvos!');
       await this.router.navigateByUrl('/admin');
