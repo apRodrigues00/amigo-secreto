@@ -4,7 +4,7 @@ import { SoundService } from '../../core/ui/sound.service';
 import { firstName } from '../../core/utils/text';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
-import { InviteStore } from './invite.store';
+import { InviteFlow } from './invite-flow';
 import { SoundToggle } from './sound-toggle';
 
 type Phase = 'idle' | 'shaking' | 'opening';
@@ -64,7 +64,7 @@ type Phase = 'idle' | 'shaking' | 'opening';
   `,
 })
 export class GiftReveal {
-  private readonly store = inject(InviteStore);
+  private readonly store = inject(InviteFlow);
   private readonly sound = inject(SoundService);
   protected readonly phase = signal<Phase>('idle');
   protected readonly name = () => firstName(this.store.meData()?.name ?? '');

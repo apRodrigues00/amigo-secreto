@@ -778,6 +778,258 @@
       linear-gradient(180deg, #e2343f, #b3121f);
     animation: lid-peek 2.2s ease-in-out infinite;
   }
+
+  /* ------------------------------------------- painel: busca e listagem */
+  .list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  .search-row {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-tinta-suave);
+    pointer-events: none;
+    display: inline-flex;
+  }
+
+  .search-field {
+    padding-left: 2.8rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-field::-webkit-search-cancel-button {
+    display: none; /* já existe o botão "Limpar", grande e com texto */
+  }
+
+  /* presentes em fonte bem pequena, discretos, sem pesar no celular */
+  .gifts-mini {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--color-tinta-suave);
+    overflow-wrap: anywhere;
+  }
+
+  .gifts-mini-sep {
+    color: var(--color-ouro);
+    font-weight: 700;
+  }
+
+  .gifts-mini-more {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    min-height: 24px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-borda);
+    background: var(--color-ouro-palido);
+    color: var(--color-tinta);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .gifts-mini-more:hover {
+    border-color: var(--color-ouro);
+  }
+
+  .sim-teaser {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-style: dashed;
+    border-color: var(--color-ouro);
+  }
+
+  /* ------------------------------------------------ status do sorteio */
+  .draw-status {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem 1.25rem 1.1rem;
+    border-radius: 22px;
+    border: 3px solid var(--color-pinheiro);
+    background: var(--color-pinheiro-claro);
+    color: var(--color-tinta);
+  }
+
+  .draw-status-error {
+    border-color: var(--color-natal);
+    background: var(--color-natal-claro);
+  }
+
+  .draw-status-icon {
+    display: inline-flex;
+    padding: 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-pinheiro);
+    color: white;
+  }
+
+  .draw-status-error .draw-status-icon {
+    background: var(--color-natal);
+  }
+
+  .draw-status-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .draw-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.75);
+    font-size: 1rem;
+  }
+
+  .draw-checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+
+  .draw-checklist li app-icon {
+    margin-top: 0.1rem;
+  }
+
+  .draw-checklist li[data-state='ok'] app-icon {
+    color: var(--color-pinheiro);
+  }
+
+  .draw-checklist li[data-state='failed'] {
+    color: var(--color-natal-escuro);
+    font-weight: 700;
+  }
+
+  .draw-checklist li[data-state='skipped'] {
+    color: var(--color-tinta-suave);
+  }
+
+  /* ------------------------------------------------------- simulador */
+  .sim-banner {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+    margin: -0.5rem -0.25rem 1.25rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 16px;
+    border: 3px solid #7a4d00;
+    color: #2b1d14;
+    font-size: 1.05rem;
+    background: repeating-linear-gradient(-45deg, #ffd34d 0 18px, #ffc21a 18px 36px);
+    box-shadow: 0 10px 24px -10px rgba(43, 29, 20, 0.55);
+  }
+
+  .sim-banner-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sim-banner-exit {
+    min-height: 48px;
+    padding: 0.5rem 1rem;
+    background: #2b1d14;
+    color: white;
+    font-size: 1rem;
+  }
+
+  .sim-banner-exit:hover {
+    background: #4a3426;
+  }
+
+  .sim-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  @media (min-width: 520px) {
+    .sim-actions {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .sim-people {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .sim-person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 16px;
+    border: 2px solid var(--color-borda);
+    background: white;
+  }
+
+  .sim-person.is-viewing {
+    border-color: var(--color-ouro);
+    background: var(--color-ouro-palido);
+  }
+
+  .sim-person-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-compact {
+    min-height: 48px;
+    padding: 0.5rem 0.9rem;
+    font-size: 1rem;
+    border-radius: 14px;
+  }
+
+  .sim-device {
+    scroll-margin-top: 10rem;
+    border: 4px solid #2b1d14;
+    border-radius: 32px;
+    background: var(--color-creme);
+    overflow: hidden;
+    box-shadow: 0 24px 48px -20px rgba(43, 29, 20, 0.55);
+  }
+
+  .sim-device-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    background: #2b1d14;
+    color: #ffd34d;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .sim-device-screen {
+    padding: 1.25rem 1rem 1.75rem;
+  }
 }
 
 /* =============================================================================

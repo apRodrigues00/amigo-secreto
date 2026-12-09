@@ -1,24 +1,18 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { PARTICIPANT_DB } from '../../core/firebase/participant-firebase';
 import { dataOf, liveDoc, liveQuery } from '../../core/data/live';
 import type { DrawDoc, EventDoc, InviteDoc, ParticipantDoc } from '../../core/models';
 import { forget, isConfirmed, remember } from '../../core/ui/remembered-guest';
 import { byName } from '../../core/utils/text';
-import { computeScreen } from './invite-screen';
+import { InviteFlow, type Profile } from './invite-flow';
 
-/** Estado reativo (Signals + onSnapshot) do fluxo do participante. Uma instância por página. */
+/** Estado reativo (Signals + onSnapshot) do fluxo REAL do participante. Uma instância por página. */
 @Injectable()
-export class InviteStore {
+export class InviteStore extends InviteFlow {
   private readonly db = inject(PARTICIPANT_DB);
-
-  /** undefined = ainda não recebeu o token da rota (mostra "carregando"). */
-  readonly token = signal<string | null | undefined>(undefined);
-  readonly confirmed = signal(false);
-  readonly revealing = signal(false);
-  /** true logo após a animação: o resultado aparece já visível. Ao voltar depois, começa escondido. */
-  readonly justRevealed = signal(false);
-  private readonly ackRound = signal<number | null>(null);
+  private readonly router = inject(Router);
 
   readonly event = liveDoc<EventDoc>(() => doc(this.db, 'event', 'current'));
   readonly invite = liveDoc<InviteDoc>(() => {
@@ -32,7 +26,6 @@ export class InviteStore {
     return id ? doc(this.db, 'participants', id) : null;
   });
 
-  readonly eventData = computed(() => dataOf(this.event()));
   private readonly isActive = computed(() => this.eventData()?.status === 'active');
 
   /** Só escuta o próprio par enquanto o sorteio está ativo (economiza leituras). */
@@ -51,26 +44,6 @@ export class InviteStore {
     return id ? doc(this.db, 'participants', id) : null;
   });
 
-  readonly view = computed(() =>
-    this.token() === undefined
-      ? ({ screen: 'loading', waitingReason: null } as const)
-      : computeScreen({
-      hasToken: !!this.token(),
-      invite: this.invite(),
-      me: this.me(),
-      event: this.event(),
-      draw: this.draw(),
-      receiver: this.receiver(),
-      confirmed: this.confirmed(),
-      revealing: this.revealing(),
-      ackRound: this.ackRound(),
-        }),
-  );
-  readonly screen = computed(() => this.view().screen);
-
-  readonly meData = computed(() => dataOf(this.me()));
-  readonly receiverData = computed(() => dataOf(this.receiver()));
-
   /** "Quem vai participar": só é carregado na tela de espera. */
   private readonly listEveryone = computed(() => this.screen() === 'waiting');
   private readonly everyoneLive = liveQuery<ParticipantDoc>(() =>
@@ -78,53 +51,34 @@ export class InviteStore {
   );
   readonly everyone = computed(() => [...(dataOf(this.everyoneLive()) ?? [])].sort(byName));
 
-  setToken(token: string | null): void {
-    this.token.set(token);
-    this.confirmed.set(!!token && isConfirmed(token));
-    this.revealing.set(false);
-    this.justRevealed.set(false);
+  protected wasConfirmed(token: string): boolean {
+    return isConfirmed(token);
   }
 
-  confirmIdentity(): void {
-    const token = this.token();
-    const id = this.myId();
-    const me = this.meData();
-    if (!token || !id || !me) return;
-    remember({ token, participantId: id, name: me.name });
-    this.confirmed.set(true);
+  protected rememberIdentity(token: string, me: Profile): void {
+    const participantId = this.myId();
+    if (participantId) remember({ token, participantId, name: me.name });
   }
 
-  rejectIdentity(): void {
-    const token = this.token();
-    if (token) forget(token);
-    this.confirmed.set(false);
+  protected forgetIdentity(token: string): void {
+    forget(token);
   }
 
-  ackRedraw(): void {
-    this.ackRound.set(this.eventData()?.round ?? null);
+  protected afterRejected(): void {
+    void this.router.navigate(['/'], {
+      state: { notice: 'Tudo bem! Digite o seu código abaixo, ou peça o seu link para quem está organizando.' },
+    });
   }
 
-  /** Começa a revelação e registra "já sorteou" na rodada atual. */
-  async startReveal(): Promise<void> {
-    const token = this.token();
-    const round = this.eventData()?.round;
-    if (!token || !round) return;
-    this.justRevealed.set(false);
-    this.revealing.set(true);
-    try {
-      await updateDoc(doc(this.db, 'invites', token), { viewedRound: round, viewedAt: serverTimestamp() });
-    } catch {
-      // Ex.: o admin pausou no mesmo instante. A tela se ajusta sozinha pelo onSnapshot.
-    }
+  protected async recordViewed(token: string, round: number): Promise<void> {
+    await updateDoc(doc(this.db, 'invites', token), { viewedRound: round, viewedAt: serverTimestamp() });
   }
 
-  finishReveal(): void {
-    if (!this.revealing()) return;
-    this.revealing.set(false);
-    this.justRevealed.set(true);
+  goHome(): void {
+    void this.router.navigateByUrl('/');
   }
 
-  cancelReveal(): void {
-    this.revealing.set(false);
+  retry(): void {
+    location.reload();
   }
 }

@@ -3,7 +3,7 @@ import { firstName } from '../../core/utils/text';
 import { Avatar } from '../../shared/ui/avatar';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { EventInfo } from './event-info';
-import { InviteStore } from './invite.store';
+import { InviteFlow } from './invite-flow';
 
 @Component({
   selector: 'app-waiting',
@@ -54,7 +54,7 @@ import { InviteStore } from './invite.store';
   `,
 })
 export class Waiting {
-  protected readonly store = inject(InviteStore);
+  protected readonly store = inject(InviteFlow);
   protected readonly adjusting = computed(() => this.store.view().waitingReason === 'adjusting');
   protected readonly first = firstName;
 }

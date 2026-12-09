@@ -1,10 +1,11 @@
 /**
  * Blindagem contra spoilers (verificação estática do código-fonte).
- * Garante que o painel do admin nunca LÊ a coleção `draws` e que não há
- * console.* no app (nada de pares em logs).
+ * Garante que o painel do admin nunca LÊ a coleção `draws`, que não há
+ * console.* no app (nada de pares em logs), que o sorteio é validado antes de
+ * gravar e que o simulador não tem nenhum caminho até dados reais.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '..', 'src', 'app');
@@ -16,13 +17,21 @@ function walk(dir: string): string[] {
   });
 }
 
-const files = walk(ROOT).map((path) => ({ path: relative(ROOT, path), src: readFileSync(path, 'utf8') }));
+// Caminhos sempre com "/" (no Windows o relative() devolve "\").
+const files = walk(ROOT).map((path) => ({ path: relative(ROOT, path).split(sep).join('/'), src: readFileSync(path, 'utf8') }));
 const adminFiles = files.filter((f) => f.path.startsWith('features/admin/'));
+const simulatorFiles = files.filter((f) => f.path.startsWith('features/simulator/'));
+const source = (path: string) => {
+  const file = files.find((f) => f.path === path);
+  if (!file) throw new Error(`Arquivo não encontrado: ${path}`);
+  return file.src;
+};
 
 describe('blindagem contra spoilers', () => {
   it('encontrou os arquivos do app', () => {
     expect(files.length).toBeGreaterThan(20);
     expect(adminFiles.length).toBeGreaterThan(5);
+    expect(simulatorFiles.length).toBeGreaterThanOrEqual(4);
   });
 
   it("no painel, 'draws' só aparece no motor do sorteio (gravar) e na remoção (apagar)", () => {
@@ -48,17 +57,28 @@ describe('blindagem contra spoilers', () => {
   });
 
   it("em admin-data.ts, 'draws' só é usado em batch.delete", () => {
-    const src = adminFiles.find((f) => f.path === 'features/admin/admin-data.ts')!.src;
-    const lines = src.split('\n').filter((l) => l.includes("'draws'"));
+    const lines = source('features/admin/admin-data.ts')
+      .split('\n')
+      .filter((l) => l.includes("'draws'"));
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) expect(line).toMatch(/batch\.delete\(doc\(this\.db, 'draws'/);
   });
 
-  it('o motor do sorteio só grava (batch.set) e não devolve os pares', () => {
-    const src = adminFiles.find((f) => f.path === 'features/admin/draw-engine.ts')!.src;
+  it('o motor do sorteio valida antes de gravar, só grava (batch.set) e não devolve os pares', () => {
+    const src = source('features/admin/draw-engine.ts');
     expect(src).toMatch(/batch\.set\(doc\(db, 'draws'/);
     expect(src).not.toMatch(/getDoc|getDocs|onSnapshot/);
-    expect(src).toMatch(/Promise<number>/); // só o número da rodada sai da função
+    expect(src).toMatch(/runValidatedDraw\(/); // gera → valida → grava
+    expect(src).toMatch(/persist: async \(cycle\) =>/); // a gravação só existe dentro do passo validado
+    expect(src).toMatch(/Promise<DrawReport>/); // só o relatório agregado sai da função
+  });
+
+  it('o relatório do sorteio não tem campos de IDs, nomes, tokens ou pares', () => {
+    const src = source('core/utils/draw-check.ts');
+    const body = src.match(/export interface DrawReport \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    const fields = [...body.matchAll(/readonly (\w+):/g)].map((m) => m[1]).sort();
+    expect(fields).toEqual(['checks', 'failure', 'finishedAt', 'ok', 'persistReason', 'round', 'total']);
+    expect(src).not.toMatch(/firebase\//); // função pura: não fala com o banco
   });
 
   it('o painel não importa nada do fluxo do participante (instância sem Auth)', () => {
@@ -70,5 +90,41 @@ describe('blindagem contra spoilers', () => {
   it('nenhum console.* no app', () => {
     const offenders = files.filter((f) => /\bconsole\.(log|info|debug|warn|error|table|dir)\b/.test(f.src));
     expect(offenders.map((f) => f.path)).toEqual([]);
+  });
+});
+
+describe('simulador: sandbox sem nenhum acesso de escrita', () => {
+  it('não importa o Firebase nem as instâncias/serviços que gravam', () => {
+    const forbidden =
+      /from ['"](firebase\/|[^'"]*\/(participant-firebase|admin-firebase|draw-engine|invite\.store|remembered-guest|storage)['"])/;
+    for (const f of simulatorFiles) {
+      expect(forbidden.test(f.src), `${f.path} importa algo que fala com dados reais`).toBe(false);
+    }
+  });
+
+  it('do painel real, só LÊ (nunca chama métodos que gravam)', () => {
+    const writers =
+      /\.(createParticipant|updateParticipant|removeParticipant|drawNewRound|saveEventDetails|ensureEvent)\(|commitNewRound|writeBatch|setDoc|updateDoc|deleteDoc|addDoc/;
+    for (const f of simulatorFiles) {
+      expect(writers.test(f.src), `${f.path} chama algo que grava`).toBe(false);
+    }
+  });
+
+  it('não mexe no armazenamento do aparelho (localStorage/sessionStorage)', () => {
+    for (const f of simulatorFiles) {
+      expect(f.src, f.path).not.toMatch(/\b(localStorage|sessionStorage)\.|\b(writeJson|writeSessionJson|removeKey|removeSessionKey)\(/);
+    }
+  });
+
+  it('o som do simulador não salva a preferência', () => {
+    const src = source('features/simulator/sandbox-sound.ts');
+    expect(src).toMatch(/override toggle\(\)/);
+    expect(src).not.toMatch(/\bwriteJson\(|\blocalStorage\./);
+  });
+
+  it('a rota fica protegida pelo login do organizador (filha do adminGuard)', () => {
+    const routes = source('features/admin/admin.routes.ts');
+    const guarded = routes.slice(routes.indexOf('canActivate: [adminGuard]'));
+    expect(guarded).toMatch(/path: 'simulador'/);
   });
 });

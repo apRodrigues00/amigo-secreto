@@ -2,14 +2,23 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { Router, RouterLink } from '@angular/router';
 import { MIN_PARTICIPANTS } from '../../core/models';
 import { copyText } from '../../core/utils/clipboard';
+import { readJson, writeJson } from '../../core/utils/storage';
+import { matchesSearch, normalizeForSearch } from '../../core/utils/text';
 import { inviteLink, inviteMessage, whatsappUrl } from '../../core/utils/whatsapp';
 import { Avatar } from '../../shared/ui/avatar';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { DrawStatusCard, type DrawKind } from '../../shared/ui/draw-status-card';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminAuth } from './admin-auth';
 import { AdminData, type ParticipantRow } from './admin-data';
+import { DrawStatusStore } from './draw-status';
+
+/** Preferência do organizador neste aparelho (não afeta os participantes). */
+const HIDE_CODES_KEY = 'amigo-secreto:admin:ocultar-codigos';
+/** Quantos presentes aparecem no resumo do card antes do "+N itens". */
+const GIFT_PREVIEW = 3;
 
 /**
  * Painel do organizador — ZERO SPOILERS.
@@ -18,7 +27,7 @@ import { AdminData, type ParticipantRow } from './admin-data';
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit],
+  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen screen-wide" animate.enter="screen-enter">
@@ -34,6 +43,16 @@ import { AdminData, type ParticipantRow } from './admin-data';
         <p class="notice notice-danger" role="alert">
           Não conseguimos carregar os dados. Verifique a internet ou se você entrou com a conta certa.
         </p>
+      }
+
+      <!-- Status do último sorteio (só contagens e verificações, nunca pares) -->
+      @if (drawStatus.last(); as status) {
+        <app-draw-status-card
+          animate.enter="screen-enter"
+          [report]="status.report"
+          [kind]="status.kind"
+          (dismissed)="drawStatus.dismiss()"
+        />
       }
 
       <!-- Evento -->
@@ -134,6 +153,20 @@ import { AdminData, type ParticipantRow } from './admin-data';
         </div>
       }
 
+      <!-- Simulador -->
+      <div class="card sim-teaser">
+        <div class="flex flex-col gap-1">
+          <p class="text-xl font-bold">Quer testar antes?</p>
+          <p class="text-tinta-suave">
+            Faça um sorteio de mentirinha e veja as telas de cada participante. Nada do sorteio real é alterado.
+          </p>
+        </div>
+        <a routerLink="/admin/simulador" class="btn btn-secondary">
+          <app-icon name="flask" />
+          <span>Simular sorteio</span>
+        </a>
+      </div>
+
       <!-- Participantes -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h2 class="section-title m-0">Participantes ({{ data.total() }})</h2>
@@ -150,19 +183,100 @@ import { AdminData, type ParticipantRow } from './admin-data';
           <p class="text-xl">Ninguém cadastrado ainda. Toque em “Adicionar participante” para começar. 🎄</p>
         </div>
       } @else {
+        <div class="list-toolbar">
+          <div class="flex flex-col gap-2 flex-1 min-w-[14rem]">
+            <label for="busca-participante" class="field-label">Buscar por nome</label>
+            <div class="search-row">
+              <span class="search-icon" aria-hidden="true"><app-icon name="search" [size]="22" /></span>
+              <input
+                #searchBox
+                id="busca-participante"
+                class="field search-field"
+                type="search"
+                autocomplete="off"
+                enterkeyhint="search"
+                placeholder="Ex.: joao"
+                [value]="search()"
+                (input)="search.set(searchBox.value)"
+                (keydown.escape)="clearSearch(searchBox)"
+              />
+              @if (search()) {
+                <button type="button" class="btn btn-ghost" (click)="clearSearch(searchBox)">
+                  <app-icon name="x" />
+                  <span>Limpar</span>
+                </button>
+              }
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost self-end" (click)="toggleCodes()">
+            <app-icon [name]="codesHidden() ? 'eye' : 'eyeOff'" />
+            <span>{{ codesHidden() ? 'Mostrar códigos' : 'Ocultar códigos' }}</span>
+          </button>
+        </div>
+
+        <p class="text-sm text-tinta-suave" role="status">
+          @if (isFiltering()) {
+            Mostrando {{ visibleRows().length }} de {{ data.total() }} participantes
+          }
+        </p>
+
+        @if (!visibleRows().length) {
+          <div class="card text-center flex flex-col items-center gap-3">
+            <p class="text-xl">Nenhum participante encontrado para “{{ search().trim() }}”. 🔎</p>
+            <p class="text-tinta-suave">Confira a grafia ou busque só por um pedaço do nome.</p>
+            <button type="button" class="btn btn-secondary" (click)="clearSearch(searchBox)">
+              <app-icon name="x" />
+              <span>Limpar busca</span>
+            </button>
+          </div>
+        }
+
         <ul class="flex flex-col gap-4">
-          @for (row of data.rows(); track row.id) {
+          @for (row of visibleRows(); track row.id) {
             <li class="card participant-card" animate.enter="screen-enter">
               <div class="flex items-center gap-4">
                 <app-avatar [name]="row.name" [photo]="row.photo" [size]="72" [alt]="false" />
                 <div class="flex flex-col gap-1 min-w-0">
                   <p class="text-xl font-bold break-words">{{ row.name }}</p>
-                  <p class="text-tinta-suave text-base">
-                    {{ row.gifts.length }} {{ row.gifts.length === 1 ? 'presente' : 'presentes' }} na lista
-                    @if (row.shortCode) {
-                      · Código: <strong class="text-tinta tracking-widest">{{ row.shortCode }}</strong>
-                    }
-                  </p>
+                  @if (row.shortCode) {
+                    <p class="text-tinta-suave text-base">
+                      Código:
+                      @if (codesHidden()) {
+                        <strong class="text-tinta tracking-widest" aria-hidden="true">••••</strong>
+                        <span class="sr-only">oculto</span>
+                      } @else {
+                        <strong class="text-tinta tracking-widest">{{ row.shortCode }}</strong>
+                      }
+                    </p>
+                  }
+                  @if (row.gifts.length) {
+                    <p class="gifts-mini">
+                      <span class="sr-only">Presentes: </span>
+                      @for (g of giftsShown(row); track $index) {
+                        @if (!$first) {
+                          <span class="gifts-mini-sep" aria-hidden="true"> • </span>
+                        }
+                        <span>{{ g }}</span>
+                      }
+                      @if (row.gifts.length > giftPreview) {
+                        <button
+                          type="button"
+                          class="gifts-mini-more"
+                          [attr.aria-expanded]="isExpanded(row.id)"
+                          (click)="toggleGifts(row.id)"
+                        >
+                          @if (isExpanded(row.id)) {
+                            mostrar menos
+                          } @else {
+                            +{{ row.gifts.length - giftPreview }}
+                            {{ row.gifts.length - giftPreview === 1 ? 'item' : 'itens' }}
+                          }
+                        </button>
+                      }
+                    </p>
+                  } @else {
+                    <p class="gifts-mini italic">Sem presentes cadastrados</p>
+                  }
                   @if (event().status !== 'preparing') {
                     <span class="chip" [class.chip-done]="row.viewed">
                       <app-icon [name]="row.viewed ? 'check' : 'eyeOff'" [size]="20" />
@@ -271,6 +385,23 @@ export class Dashboard {
   protected readonly removing = signal<ParticipantRow | null>(null);
   protected readonly busy = signal(false);
 
+  protected readonly drawStatus = inject(DrawStatusStore);
+
+  // ----------------------------------------------------------------- busca
+  protected readonly search = signal('');
+  protected readonly isFiltering = computed(() => normalizeForSearch(this.search()) !== '');
+  protected readonly visibleRows = computed(() => {
+    const q = this.search();
+    return this.isFiltering() ? this.data.rows().filter((r) => matchesSearch(r.name, q)) : this.data.rows();
+  });
+
+  // --------------------------------------------------- códigos ocultos
+  protected readonly codesHidden = signal<boolean>(readJson<boolean>(HIDE_CODES_KEY, false));
+
+  // ------------------------------------------------- presentes (resumo)
+  protected readonly giftPreview = GIFT_PREVIEW;
+  private readonly expandedGifts = signal<ReadonlySet<string>>(new Set());
+
   protected readonly progress = computed(() =>
     this.data.total() ? Math.round((this.data.viewedCount() / this.data.total()) * 100) : 0,
   );
@@ -298,20 +429,52 @@ export class Dashboard {
     });
   }
 
-  protected async draw(kind: 'start' | 'redo'): Promise<void> {
+  protected clearSearch(box: HTMLInputElement): void {
+    this.search.set('');
+    box.value = '';
+    box.focus();
+  }
+
+  protected toggleCodes(): void {
+    const next = !this.codesHidden();
+    this.codesHidden.set(next);
+    writeJson(HIDE_CODES_KEY, next);
+  }
+
+  protected isExpanded(id: string): boolean {
+    return this.expandedGifts().has(id);
+  }
+
+  protected giftsShown(row: ParticipantRow): string[] {
+    return this.isExpanded(row.id) ? row.gifts : row.gifts.slice(0, GIFT_PREVIEW);
+  }
+
+  protected toggleGifts(id: string): void {
+    this.expandedGifts.update((set) => {
+      const next = new Set(set);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  /** Gera → valida → grava. O resultado é só um relatório agregado (sem pares). */
+  protected async draw(kind: DrawKind): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      const round = await this.data.drawNewRound();
+      const report = await this.data.drawNewRound();
+      this.drawStatus.record({ kind, report });
       this.startOpen.set(false);
       this.redoOpen.set(false);
-      this.toast.show(
-        kind === 'start'
-          ? 'Sorteio liberado! Agora cada pessoa pode abrir o seu link. 🎁'
-          : `Sorteio refeito (rodada ${round}). Todos foram avisados. 🎁`,
-      );
-    } catch (e) {
-      this.toast.show(e instanceof Error && e.message.startsWith('O sorteio') ? e.message : 'Não foi possível sortear. Tente de novo.', 'error', 6000);
+      if (report.ok) {
+        this.toast.show(
+          kind === 'start'
+            ? 'Sorteio liberado! Agora cada pessoa pode abrir o seu link. 🎁'
+            : `Sorteio refeito (rodada ${report.round}). Todos foram avisados. 🎁`,
+        );
+      } else {
+        this.toast.show('O sorteio não foi salvo. Veja o motivo no topo do painel.', 'error', 6000);
+      }
     } finally {
       this.busy.set(false);
     }

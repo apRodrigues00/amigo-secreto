@@ -17,11 +17,12 @@ export type WaitingReason = 'preparing' | 'adjusting';
 
 export interface ScreenInput {
   hasToken: boolean;
-  invite: Live<InviteDoc>;
-  me: Live<ParticipantDoc>;
+  invite: Live<Pick<InviteDoc, 'viewedRound'>>;
+  /** só importa se existe/carregou: o conteúdo do perfil não muda a tela */
+  me: Live<Pick<ParticipantDoc, 'name'>>;
   event: Live<EventDoc>;
   draw: Live<DrawDoc>;
-  receiver: Live<ParticipantDoc>;
+  receiver: Live<Pick<ParticipantDoc, 'name'>>;
   confirmed: boolean;
   revealing: boolean;
   /** rodada em que a pessoa já tocou em "Sortear meu novo Amigo Secreto" */

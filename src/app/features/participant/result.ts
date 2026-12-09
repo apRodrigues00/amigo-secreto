@@ -4,7 +4,7 @@ import { Avatar } from '../../shared/ui/avatar';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
 import { EventInfo } from './event-info';
-import { InviteStore } from './invite.store';
+import { InviteFlow } from './invite-flow';
 
 @Component({
   selector: 'app-result',
@@ -55,7 +55,7 @@ import { InviteStore } from './invite.store';
   `,
 })
 export class Result {
-  protected readonly store = inject(InviteStore);
+  protected readonly store = inject(InviteFlow);
   /** Logo após a animação, aparece visível; ao voltar depois, começa escondido. */
   protected readonly fresh = this.store.justRevealed();
   protected readonly hidden = signal(!this.fresh);

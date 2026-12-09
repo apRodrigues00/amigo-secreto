@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { Avatar } from '../../shared/ui/avatar';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
-import { InviteStore } from './invite.store';
+import { InviteFlow } from './invite-flow';
 
 @Component({
   selector: 'app-identity-confirm',
@@ -15,11 +14,11 @@ import { InviteStore } from './invite.store';
         <app-avatar [name]="me.name" [photo]="me.photo" [size]="200" [ring]="true" [alt]="false" />
         <h1 class="screen-title" appFocusOnInit>Olá, {{ me.name }}!<br />É você?</h1>
         <div class="w-full flex flex-col gap-4">
-          <button type="button" class="btn btn-primary btn-xl w-full" (click)="yes()">
+          <button type="button" class="btn btn-primary btn-xl w-full" (click)="store.confirmIdentity()">
             <app-icon name="check" />
             <span>Sim, sou eu!</span>
           </button>
-          <button type="button" class="btn btn-secondary w-full" (click)="no()">
+          <button type="button" class="btn btn-secondary w-full" (click)="store.rejectIdentity()">
             <app-icon name="x" />
             <span>Não sou eu</span>
           </button>
@@ -29,17 +28,5 @@ import { InviteStore } from './invite.store';
   `,
 })
 export class IdentityConfirm {
-  protected readonly store = inject(InviteStore);
-  private readonly router = inject(Router);
-
-  protected yes(): void {
-    this.store.confirmIdentity();
-  }
-
-  protected no(): void {
-    this.store.rejectIdentity();
-    void this.router.navigate(['/'], {
-      state: { notice: 'Tudo bem! Digite o seu código abaixo, ou peça o seu link para quem está organizando.' },
-    });
-  }
+  protected readonly store = inject(InviteFlow);
 }

@@ -8,10 +8,11 @@ import { firstName } from '../../core/utils/text';
 import { Avatar } from '../../shared/ui/avatar';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
+import { CodeForm, type CodeLookup } from './code-form';
 
 @Component({
   selector: 'app-home-code',
-  imports: [Icon, Avatar, FocusOnInit],
+  imports: [Icon, Avatar, FocusOnInit, CodeForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen" animate.enter="screen-enter">
@@ -39,39 +40,14 @@ import { Icon } from '../../shared/ui/icon';
           </button>
         </div>
       } @else {
-        <form class="card flex flex-col gap-5" (submit)="$event.preventDefault(); submit()" novalidate>
-          <label for="codigo" class="text-xl font-bold text-center">Digite o seu código de 4 números</label>
-          <input
-            #input
-            id="codigo"
-            class="code-input"
-            type="text"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            autocomplete="off"
-            maxlength="4"
-            placeholder="• • • •"
-            [value]="code()"
-            (input)="onInput(input)"
-            [attr.aria-invalid]="error() ? 'true' : null"
-            aria-describedby="codigo-ajuda codigo-erro"
-            [disabled]="busy()"
-          />
-          <p id="codigo-ajuda" class="text-center text-tinta-suave">
-            O código está na mensagem que você recebeu pelo WhatsApp.
-          </p>
-          <p id="codigo-erro" class="field-error text-center" role="alert">{{ error() }}</p>
-          <button type="submit" class="btn btn-primary btn-xl w-full" [disabled]="busy()">
-            <app-icon name="gift" />
-            <span>{{ busy() ? 'Procurando…' : 'Entrar' }}</span>
-          </button>
+        <app-code-form [lookup]="findCode">
           @if (remembered()) {
             <button type="button" class="btn btn-ghost w-full" (click)="mode.set('choose')">
               <app-icon name="arrowLeft" />
               <span>Voltar</span>
             </button>
           }
-        </form>
+        </app-code-form>
       }
     </section>
   `,
@@ -83,9 +59,6 @@ export class HomeCode {
   protected readonly remembered = signal<RememberedGuest | null>(getRemembered());
   protected readonly rememberedPhoto = signal<string | null>(null);
   protected readonly mode = signal<'choose' | 'code'>(this.remembered() ? 'choose' : 'code');
-  protected readonly code = signal('');
-  protected readonly busy = signal(false);
-  protected readonly error = signal('');
   protected readonly notice: string | null =
     typeof history !== 'undefined' && typeof history.state?.notice === 'string' ? history.state.notice : null;
 
@@ -114,37 +87,12 @@ export class HomeCode {
 
   protected useOtherCode(): void {
     this.mode.set('code');
-    this.code.set('');
-    this.error.set('');
   }
 
-  protected onInput(input: HTMLInputElement): void {
-    const digits = input.value.replace(/\D/g, '').slice(0, 4);
-    input.value = digits;
-    this.code.set(digits);
-    this.error.set('');
-    if (digits.length === 4) void this.submit();
-  }
-
-  protected async submit(): Promise<void> {
-    const code = this.code();
-    if (this.busy()) return;
-    if (code.length !== 4) {
-      this.error.set('Digite os 4 números do seu código.');
-      return;
-    }
-    this.busy.set(true);
-    try {
-      const snap = await getDoc(doc(this.db, 'codes', code));
-      if (!snap.exists()) {
-        this.error.set('Não encontramos esse código. Confira os números e tente de novo.');
-        return;
-      }
-      await this.router.navigate(['/convite', (snap.data() as CodeDoc).token]);
-    } catch {
-      this.error.set('Não conseguimos conectar. Verifique sua internet e tente de novo.');
-    } finally {
-      this.busy.set(false);
-    }
-  }
+  protected readonly findCode: CodeLookup = async (code) => {
+    const snap = await getDoc(doc(this.db, 'codes', code));
+    if (!snap.exists()) return false;
+    await this.router.navigate(['/convite', (snap.data() as CodeDoc).token]);
+    return true;
+  };
 }
