@@ -779,6 +779,71 @@
     animation: lid-peek 2.2s ease-in-out infinite;
   }
 
+  /* ------------------------------------------- painel: busca e listagem */
+  .list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  .search-row {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-tinta-suave);
+    pointer-events: none;
+    display: inline-flex;
+  }
+
+  .search-field {
+    padding-left: 2.8rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-field::-webkit-search-cancel-button {
+    display: none; /* já existe o botão "Limpar", grande e com texto */
+  }
+
+  /* presentes em fonte bem pequena, discretos, sem pesar no celular */
+  .gifts-mini {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--color-tinta-suave);
+    overflow-wrap: anywhere;
+  }
+
+  .gifts-mini-sep {
+    color: var(--color-ouro);
+    font-weight: 700;
+  }
+
+  .gifts-mini-more {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    min-height: 24px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-borda);
+    background: var(--color-ouro-palido);
+    color: var(--color-tinta);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .gifts-mini-more:hover {
+    border-color: var(--color-ouro);
+  }
+
   /* ------------------------------------------------ status do sorteio */
   .draw-status {
     display: flex;
