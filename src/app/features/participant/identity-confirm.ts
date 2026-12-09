@@ -11,7 +11,7 @@ import { InviteFlow } from './invite-flow';
   template: `
     @if (store.meData(); as me) {
       <section class="screen items-center text-center">
-        <app-avatar [name]="me.name" [photo]="me.photo" [size]="200" [ring]="true" [alt]="false" />
+        <app-avatar [name]="me.name" [photo]="me.photo" [size]="148" [sizeSm]="200" [ring]="true" [alt]="false" />
         <h1 class="screen-title" appFocusOnInit>Olá, {{ me.name }}!<br />É você?</h1>
         <div class="w-full flex flex-col gap-4">
           <button type="button" class="btn btn-primary btn-xl w-full" (click)="store.confirmIdentity()">

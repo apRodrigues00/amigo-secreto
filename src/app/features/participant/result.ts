@@ -17,20 +17,20 @@ import { InviteFlow } from './invite-flow';
       @if (hidden()) {
         <button type="button" class="reveal-cover" (click)="show()">
           <span class="reveal-cover-gift" aria-hidden="true">🎁</span>
-          <span class="flex items-center gap-3 text-2xl font-bold">
-            <app-icon name="eye" [size]="32" />
+          <span class="flex items-center gap-2 sm:gap-3 text-xl sm:text-2xl font-bold">
+            <app-icon name="eye" [size]="28" />
             <span>Toque para mostrar quem você tirou</span>
           </span>
-          <span class="text-lg text-tinta-suave">Deixamos escondido para ninguém espiar 😉</span>
+          <span class="text-base sm:text-lg text-tinta-suave">Deixamos escondido para ninguém espiar 😉</span>
         </button>
       } @else {
         @if (store.receiverData(); as friend) {
           <div class="result-card" [class.is-fresh]="fresh">
-            <app-avatar [name]="friend.name" [photo]="friend.photo" [size]="220" [ring]="true" [alt]="false" />
+            <app-avatar [name]="friend.name" [photo]="friend.photo" [size]="148" [sizeSm]="200" [ring]="true" [alt]="false" />
             <p class="result-name">{{ friend.name }}</p>
 
             <div class="w-full text-left">
-              <h2 class="section-title flex items-center gap-2"><app-icon name="gift" /><span>Sugestões de presente</span></h2>
+              <h2 class="gift-title"><app-icon name="gift" [size]="20" /><span>Sugestões de presente</span></h2>
               @if (friend.gifts.length) {
                 <ul class="gift-list">
                   @for (g of friend.gifts; track $index) {
@@ -38,7 +38,7 @@ import { InviteFlow } from './invite-flow';
                   }
                 </ul>
               } @else {
-                <p class="text-lg text-tinta-suave">Ainda não há sugestões. Que tal uma surpresa feita com carinho?</p>
+                <p class="text-sm sm:text-base text-tinta-suave">Ainda não há sugestões. Que tal uma surpresa feita com carinho?</p>
               }
             </div>
           </div>
@@ -50,7 +50,7 @@ import { InviteFlow } from './invite-flow';
       }
 
       <app-event-info [event]="store.eventData()" />
-      <p class="text-xl font-bold text-pinheiro">Guarde segredo! 🤫 Feliz Natal! 🎄</p>
+      <p class="text-lg sm:text-xl font-bold text-pinheiro">Guarde segredo! 🤫 Feliz Natal! 🎄</p>
     </section>
   `,
 })

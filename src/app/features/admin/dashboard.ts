@@ -235,7 +235,7 @@ const GIFT_PREVIEW = 3;
           @for (row of visibleRows(); track row.id) {
             <li class="card participant-card" animate.enter="screen-enter">
               <div class="flex items-center gap-4">
-                <app-avatar [name]="row.name" [photo]="row.photo" [size]="72" [alt]="false" />
+                <app-avatar [name]="row.name" [photo]="row.photo" [size]="56" [sizeSm]="72" [alt]="false" />
                 <div class="flex flex-col gap-1 min-w-0">
                   <p class="text-xl font-bold break-words">{{ row.name }}</p>
                   @if (row.shortCode) {

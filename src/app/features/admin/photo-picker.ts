@@ -10,7 +10,7 @@ import { Icon } from '../../shared/ui/icon';
   template: `
     <fieldset class="flex flex-col items-center gap-4">
       <legend class="field-label text-center w-full mb-3">Foto</legend>
-      <app-avatar [name]="name() || '?'" [photo]="photo()" [size]="168" [ring]="true" [alt]="false" />
+      <app-avatar [name]="name() || '?'" [photo]="photo()" [size]="136" [sizeSm]="168" [ring]="true" [alt]="false" />
       @if (processing()) {
         <p role="status" class="text-lg">Preparando a foto…</p>
       } @else if (photo()) {

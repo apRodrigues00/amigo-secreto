@@ -13,8 +13,8 @@ import { InviteFlow } from './invite-flow';
     <section class="screen">
       @if (store.meData(); as me) {
         <div class="flex items-center gap-4">
-          <app-avatar [name]="me.name" [photo]="me.photo" [size]="88" [ring]="true" [alt]="false" />
-          <p class="text-2xl font-bold">Oi, {{ first(me.name) }}! 👋</p>
+          <app-avatar [name]="me.name" [photo]="me.photo" [size]="64" [sizeSm]="88" [ring]="true" [alt]="false" />
+          <p class="text-xl sm:text-2xl font-bold">Oi, {{ first(me.name) }}! 👋</p>
         </div>
       }
 
@@ -42,9 +42,9 @@ import { InviteFlow } from './invite-flow';
           <h2 class="section-title">Quem vai participar ({{ store.everyone().length }})</h2>
           <ul class="people-grid">
             @for (p of store.everyone(); track p.id) {
-              <li class="flex flex-col items-center gap-2 text-center">
-                <app-avatar [name]="p.name" [photo]="p.photo" [size]="76" [alt]="false" />
-                <span class="text-lg leading-tight break-words max-w-full">{{ p.name }}</span>
+              <li class="person">
+                <app-avatar [name]="p.name" [photo]="p.photo" [size]="46" [sizeSm]="64" [alt]="false" />
+                <span class="person-name">{{ p.name }}</span>
               </li>
             }
           </ul>

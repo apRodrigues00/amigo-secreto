@@ -28,7 +28,7 @@ import { CodeForm, type CodeLookup } from './code-form';
 
       @if (mode() === 'choose' && remembered(); as guest) {
         <div class="card flex flex-col items-center gap-5 text-center" animate.enter="screen-enter">
-          <app-avatar [name]="guest.name" [photo]="rememberedPhoto()" [size]="128" [ring]="true" [alt]="false" />
+          <app-avatar [name]="guest.name" [photo]="rememberedPhoto()" [size]="104" [sizeSm]="128" [ring]="true" [alt]="false" />
           <p class="text-xl">Que bom te ver de novo!</p>
           <button type="button" class="btn btn-primary btn-xl w-full" (click)="continueAs(guest)">
             <app-icon name="play" />
