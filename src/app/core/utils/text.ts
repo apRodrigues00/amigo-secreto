@@ -13,3 +13,19 @@ export function firstName(name: string): string {
 export function byName<T extends { name: string }>(a: T, b: T): number {
   return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
 }
+
+/** Forma "pesquisável" de um texto: sem acentos, minúsculas e espaços simples ("  João " → "joao"). */
+export function normalizeForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Busca por trecho do nome, ignorando maiúsculas e acentos. Busca vazia = tudo combina. */
+export function matchesSearch(name: string, search: string): boolean {
+  const q = normalizeForSearch(search);
+  return !q || normalizeForSearch(name).includes(q);
+}
