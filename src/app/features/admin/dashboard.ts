@@ -83,6 +83,16 @@ const GIFT_PREVIEW = 3;
             }
           </ul>
         }
+        @if (event().notices?.length) {
+          <div class="event-info event-info-compact party-notices">
+            <p class="party-notices-title"><span aria-hidden="true">📢</span> Avisos</p>
+            <ul class="party-notice-list">
+              @for (notice of event().notices; track $index; let i = $index) {
+                <li class="party-notice" [attr.data-tone]="i % 3">{{ notice }}</li>
+              }
+            </ul>
+          </div>
+        }
         <a routerLink="/admin/festa" class="btn btn-secondary">
           <app-icon name="settings" />
           <span>Editar dados da festa</span>

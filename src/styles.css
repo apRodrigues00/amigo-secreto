@@ -575,6 +575,68 @@
     margin-top: 0.1rem;
   }
 
+  .event-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* Moldura com pisca-pisca no topo (mesmo fio do cabeçalho) */
+  .event-info-lit {
+    position: relative;
+    margin-top: 0.75rem;
+    padding-top: 1.75rem;
+    border-style: solid;
+  }
+
+  .party-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .event-info-list + .party-notices {
+    border-top: 2px dashed var(--color-ouro-claro);
+    padding-top: 0.75rem;
+  }
+
+  .party-notices-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.2;
+    color: var(--color-tinta);
+  }
+
+  .party-notice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  /* Um aviso por linha, em cores natalinas alternadas (todas com contraste ≥ 4.5:1 no branco). */
+  .event-info .party-notice {
+    display: block;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  .party-notice[data-tone='0'] {
+    color: var(--color-natal);
+  }
+
+  .party-notice[data-tone='1'] {
+    color: var(--color-pinheiro);
+  }
+
+  .party-notice[data-tone='2'] {
+    color: #8a5a00;
+  }
+
   .event-info-compact {
     border-style: solid;
     border-color: var(--color-borda);
@@ -1354,6 +1416,17 @@
 
 .bulb {
   animation: bulb-dim 1.8s ease-in-out infinite;
+}
+
+/* Pisca-pisca na moldura dos dados da festa: o fio vai para o topo da moldura. */
+.event-info-lit .garland {
+  inset: -12px 10px auto 10px;
+}
+
+/* No fundo branco, a lâmpada branca sumiria: vira azul-gelo. */
+.event-info-lit .bulb-white {
+  background: #7cc4ff;
+  --glow: rgba(124, 196, 255, 0.95);
 }
 
 @keyframes bulb-glow {
