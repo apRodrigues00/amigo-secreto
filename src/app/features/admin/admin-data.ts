@@ -19,6 +19,7 @@ import {
   type ParticipantDoc,
   type WithId,
 } from '../../core/models';
+import { connectionFailureReport, type DrawReport } from '../../core/utils/draw-check';
 import { generateShortCode, generateToken } from '../../core/utils/random';
 import { AdminAuth } from './admin-auth';
 import { ADMIN_DB } from './admin-firebase';
@@ -172,10 +173,17 @@ export class AdminData {
   }
 
   // ------------------------------------------------------------------ sorteio
-  /** Inicia ou refaz o sorteio por completo. Retorna só o número da nova rodada. */
-  async drawNewRound(): Promise<number> {
-    await this.ensureEvent();
+  /**
+   * Inicia ou refaz o sorteio por completo (gera → valida → grava).
+   * Retorna só o relatório agregado: contagens e verificações, nunca os pares.
+   */
+  async drawNewRound(): Promise<DrawReport> {
     const rows = this.rows();
+    try {
+      await this.ensureEvent();
+    } catch (error) {
+      return connectionFailureReport(rows.length, error);
+    }
     const tokens = new Map<string, string>();
     for (const r of rows) if (r.token) tokens.set(r.id, r.token);
     return commitNewRound(

@@ -1,44 +1,43 @@
 import { doc, serverTimestamp, writeBatch, type Firestore } from 'firebase/firestore';
-import { MIN_PARTICIPANTS } from '../../core/models';
+import { MAX_PARTICIPANTS, runValidatedDraw, type DrawReport } from '../../core/utils/draw-check';
 import { sattoloCycle } from '../../core/utils/sattolo';
 
 /**
  * ⚠️ BLINDAGEM CONTRA SPOILERS — único ponto do painel que toca em `draws`.
  *
  * Os pares existem SOMENTE nas variáveis locais desta função: são gerados
- * (Sattolo, ciclo único), colocados direto no writeBatch e descartados.
- * Nunca são retornados, guardados em signal/serviço, logados no console nem
- * lidos de volta (as regras recusam leitura de `draws` para o admin logado).
+ * (Sattolo, ciclo único), VALIDADOS (sem auto-sorteio, bijeção, ciclo único),
+ * colocados direto no writeBatch e descartados. Nunca são retornados,
+ * guardados em signal/serviço, logados no console nem lidos de volta
+ * (as regras recusam leitura de `draws` para o admin logado).
  *
  * Grava atomicamente: nova rodada no evento (status 'active') + um par por convite.
- * Retorna apenas o número da nova rodada.
+ * Se a validação falhar, NADA é gravado e a rodada não muda.
+ * Retorna apenas o relatório agregado (contagens e verificações, sem IDs).
  */
-export async function commitNewRound(
+export function commitNewRound(
   db: Firestore,
   participantIds: readonly string[],
   tokenByParticipant: ReadonlyMap<string, string>,
   currentRound: number,
-): Promise<number> {
-  if (participantIds.length < MIN_PARTICIPANTS) {
-    throw new Error(`O sorteio precisa de pelo menos ${MIN_PARTICIPANTS} participantes.`);
-  }
-  if (participantIds.length > 450) {
-    throw new Error('Participantes demais para um único sorteio.');
-  }
+  generate: (total: number) => number[] = sattoloCycle,
+): Promise<DrawReport> {
   const tokens = participantIds.map((id) => tokenByParticipant.get(id));
-  if (tokens.some((t) => !t)) {
-    throw new Error('Há participante sem convite. Recarregue a página e tente de novo.');
-  }
+  const missingInvite = tokens.some((t) => !t);
 
-  const newRound = currentRound + 1;
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'event', 'current'), { status: 'active', round: newRound, updatedAt: serverTimestamp() });
-
-  const cycle = sattoloCycle(participantIds.length);
-  for (let i = 0; i < participantIds.length; i++) {
-    batch.set(doc(db, 'draws', tokens[i] as string), { receiverId: participantIds[cycle[i]], round: newRound });
-  }
-
-  await batch.commit();
-  return newRound;
+  return runValidatedDraw({
+    total: participantIds.length,
+    blocker: participantIds.length > MAX_PARTICIPANTS ? 'too-many' : missingInvite ? 'missing-invite' : null,
+    generate,
+    persist: async (cycle) => {
+      const newRound = currentRound + 1;
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'event', 'current'), { status: 'active', round: newRound, updatedAt: serverTimestamp() });
+      for (let i = 0; i < participantIds.length; i++) {
+        batch.set(doc(db, 'draws', tokens[i] as string), { receiverId: participantIds[cycle[i]], round: newRound });
+      }
+      await batch.commit();
+      return newRound;
+    },
+  });
 }

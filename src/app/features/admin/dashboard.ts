@@ -5,11 +5,13 @@ import { copyText } from '../../core/utils/clipboard';
 import { inviteLink, inviteMessage, whatsappUrl } from '../../core/utils/whatsapp';
 import { Avatar } from '../../shared/ui/avatar';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { DrawStatusCard, type DrawKind } from '../../shared/ui/draw-status-card';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminAuth } from './admin-auth';
 import { AdminData, type ParticipantRow } from './admin-data';
+import { DrawStatusStore } from './draw-status';
 
 /**
  * Painel do organizador — ZERO SPOILERS.
@@ -18,7 +20,7 @@ import { AdminData, type ParticipantRow } from './admin-data';
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit],
+  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen screen-wide" animate.enter="screen-enter">
@@ -34,6 +36,16 @@ import { AdminData, type ParticipantRow } from './admin-data';
         <p class="notice notice-danger" role="alert">
           Não conseguimos carregar os dados. Verifique a internet ou se você entrou com a conta certa.
         </p>
+      }
+
+      <!-- Status do último sorteio (só contagens e verificações, nunca pares) -->
+      @if (drawStatus.last(); as status) {
+        <app-draw-status-card
+          animate.enter="screen-enter"
+          [report]="status.report"
+          [kind]="status.kind"
+          (dismissed)="drawStatus.dismiss()"
+        />
       }
 
       <!-- Evento -->
@@ -271,6 +283,8 @@ export class Dashboard {
   protected readonly removing = signal<ParticipantRow | null>(null);
   protected readonly busy = signal(false);
 
+  protected readonly drawStatus = inject(DrawStatusStore);
+
   protected readonly progress = computed(() =>
     this.data.total() ? Math.round((this.data.viewedCount() / this.data.total()) * 100) : 0,
   );
@@ -298,20 +312,24 @@ export class Dashboard {
     });
   }
 
-  protected async draw(kind: 'start' | 'redo'): Promise<void> {
+  /** Gera → valida → grava. O resultado é só um relatório agregado (sem pares). */
+  protected async draw(kind: DrawKind): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      const round = await this.data.drawNewRound();
+      const report = await this.data.drawNewRound();
+      this.drawStatus.record({ kind, report });
       this.startOpen.set(false);
       this.redoOpen.set(false);
-      this.toast.show(
-        kind === 'start'
-          ? 'Sorteio liberado! Agora cada pessoa pode abrir o seu link. 🎁'
-          : `Sorteio refeito (rodada ${round}). Todos foram avisados. 🎁`,
-      );
-    } catch (e) {
-      this.toast.show(e instanceof Error && e.message.startsWith('O sorteio') ? e.message : 'Não foi possível sortear. Tente de novo.', 'error', 6000);
+      if (report.ok) {
+        this.toast.show(
+          kind === 'start'
+            ? 'Sorteio liberado! Agora cada pessoa pode abrir o seu link. 🎁'
+            : `Sorteio refeito (rodada ${report.round}). Todos foram avisados. 🎁`,
+        );
+      } else {
+        this.toast.show('O sorteio não foi salvo. Veja o motivo no topo do painel.', 'error', 6000);
+      }
     } finally {
       this.busy.set(false);
     }
