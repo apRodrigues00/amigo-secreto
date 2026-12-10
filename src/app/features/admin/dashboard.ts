@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MIN_PARTICIPANTS } from '../../core/models';
 import { copyText } from '../../core/utils/clipboard';
 import { readJson, writeJson } from '../../core/utils/storage';
+import { normalizeNotices } from '../../core/utils/notices';
 import { matchesSearch, normalizeForSearch } from '../../core/utils/text';
 import { inviteLink, inviteMessage, whatsappUrl } from '../../core/utils/whatsapp';
 import { Avatar } from '../../shared/ui/avatar';
@@ -10,6 +11,7 @@ import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { DrawStatusCard, type DrawKind } from '../../shared/ui/draw-status-card';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
+import { NoticesChat } from '../../shared/ui/notices-chat';
 import { ToastService } from '../../shared/ui/toast';
 import { AdminAuth } from './admin-auth';
 import { AdminData, type ParticipantRow } from './admin-data';
@@ -27,7 +29,7 @@ const GIFT_PREVIEW = 3;
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard],
+  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard, NoticesChat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen screen-wide" animate.enter="screen-enter">
@@ -83,16 +85,8 @@ const GIFT_PREVIEW = 3;
             }
           </ul>
         }
-        @if (event().notices?.length) {
-          <div class="event-info event-info-compact party-notices">
-            <p class="party-notices-title"><span aria-hidden="true">📢</span> Avisos</p>
-            <ul class="party-notice-list">
-              @for (notice of event().notices; track $index; let i = $index) {
-                <li class="party-notice" [attr.data-tone]="i % 3">{{ notice }}</li>
-              }
-            </ul>
-          </div>
-        }
+        <!-- Prévia idêntica ao que a família vê -->
+        <app-notices-chat [notices]="notices()" [people]="noticePeople()" />
         <a routerLink="/admin/festa" class="btn btn-secondary">
           <app-icon name="settings" />
           <span>Editar dados da festa</span>
@@ -390,6 +384,10 @@ export class Dashboard {
 
   protected readonly min = MIN_PARTICIPANTS;
   protected readonly event = this.data.event;
+  protected readonly notices = computed(() => normalizeNotices(this.event().notices));
+  protected readonly noticePeople = computed(
+    () => new Map(this.data.rows().map((r) => [r.id, { name: r.name, photo: r.photo }])),
+  );
   protected readonly startOpen = signal(false);
   protected readonly redoOpen = signal(false);
   protected readonly removing = signal<ParticipantRow | null>(null);

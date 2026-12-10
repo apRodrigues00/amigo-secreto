@@ -35,7 +35,7 @@ import { InviteFlow } from './invite-flow';
         <p class="waiting-dots" role="status"><span>Aguardando</span><span aria-hidden="true" class="dots"></span></p>
       </div>
 
-      <app-event-info [event]="store.eventData()" />
+      <app-event-info [event]="store.eventData()" [notices]="store.notices()" [people]="store.noticeAuthors()" />
 
       @if (store.everyone().length) {
         <div class="card">

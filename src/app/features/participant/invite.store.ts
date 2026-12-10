@@ -1,10 +1,11 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, documentId, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { PARTICIPANT_DB } from '../../core/firebase/participant-firebase';
 import { dataOf, liveDoc, liveQuery } from '../../core/data/live';
 import type { DrawDoc, EventDoc, InviteDoc, ParticipantDoc } from '../../core/models';
 import { forget, isConfirmed, remember } from '../../core/ui/remembered-guest';
+import { noticeAuthorIds, type ChatPerson } from '../../core/utils/notices';
 import { byName } from '../../core/utils/text';
 import { InviteFlow, type Profile } from './invite-flow';
 
@@ -50,6 +51,21 @@ export class InviteStore extends InviteFlow {
     this.listEveryone() ? collection(this.db, 'participants') : null,
   );
   readonly everyone = computed(() => [...(dataOf(this.everyoneLive()) ?? [])].sort(byName));
+
+  /**
+   * Autores do mural. Na tela de espera a lista completa já está carregada;
+   * na tela do resultado busca SÓ quem escreveu (`in` aceita até 30; o mural tem no máximo 15).
+   */
+  private readonly authorKey = computed(() => noticeAuthorIds(this.notices()).join('|'));
+  private readonly authorsLive = liveQuery<ParticipantDoc>(() => {
+    const key = this.authorKey();
+    if (!key || this.screen() !== 'result') return null;
+    return query(collection(this.db, 'participants'), where(documentId(), 'in', key.split('|').slice(0, 30)));
+  });
+  readonly noticeAuthors = computed<ReadonlyMap<string, ChatPerson>>(() => {
+    const list = this.listEveryone() ? dataOf(this.everyoneLive()) : dataOf(this.authorsLive());
+    return new Map((list ?? []).map((p) => [p.id, { name: p.name, photo: p.photo }]));
+  });
 
   protected wasConfirmed(token: string): boolean {
     return isConfirmed(token);

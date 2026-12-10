@@ -1,6 +1,7 @@
 import { computed, signal, type Signal } from '@angular/core';
 import { dataOf, type Live } from '../../core/data/live';
 import type { DrawDoc, EventDoc, InviteDoc, ParticipantDoc } from '../../core/models';
+import { normalizeNotices, type ChatPerson } from '../../core/utils/notices';
 import { computeScreen, type ScreenView } from './invite-screen';
 
 /** O que as telas do participante mostram de uma pessoa. */
@@ -33,6 +34,8 @@ export abstract class InviteFlow {
   abstract readonly receiver: Signal<Live<Profile>>;
   /** "Quem vai participar" (tela de espera), já em ordem alfabética. */
   abstract readonly everyone: Signal<readonly (Profile & { id: string })[]>;
+  /** Nome e foto de quem escreveu no mural (só os autores citados; sem leituras extras). */
+  abstract readonly noticeAuthors: Signal<ReadonlyMap<string, ChatPerson>>;
 
   protected abstract wasConfirmed(token: string): boolean;
   protected abstract rememberIdentity(token: string, me: Profile): void;
@@ -49,6 +52,8 @@ export abstract class InviteFlow {
   readonly eventData = computed(() => dataOf(this.event()));
   readonly meData = computed(() => dataOf(this.me()));
   readonly receiverData = computed(() => dataOf(this.receiver()));
+  /** Mural da festa já no formato novo (avisos antigos em texto viram avisos gerais). */
+  readonly notices = computed(() => normalizeNotices(this.eventData()?.notices));
 
   readonly view = computed<ScreenView>(() =>
     this.token() === undefined

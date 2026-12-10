@@ -49,7 +49,7 @@ import { InviteFlow } from './invite-flow';
         }
       }
 
-      <app-event-info [event]="store.eventData()" />
+      <app-event-info [event]="store.eventData()" [notices]="store.notices()" [people]="store.noticeAuthors()" />
       <p class="text-lg sm:text-xl font-bold text-pinheiro">Guarde segredo! 🤫 Feliz Natal! 🎄</p>
     </section>
   `,

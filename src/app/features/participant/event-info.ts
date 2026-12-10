@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { EventDoc } from '../../core/models';
+import type { EventDoc, EventNotice } from '../../core/models';
+import type { ChatPerson } from '../../core/utils/notices';
 import { Garland } from '../../shared/ui/garland';
 import { Icon } from '../../shared/ui/icon';
+import { NoticesChat } from '../../shared/ui/notices-chat';
 
-/** Moldura com os dados da festa e os "Avisos" (brincadeiras), enfeitada com pisca-pisca. */
+/** Moldura com os dados da festa e o mural (chat da família), enfeitada com pisca-pisca. */
 @Component({
   selector: 'app-event-info',
-  imports: [Icon, Garland],
+  imports: [Icon, Garland, NoticesChat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (hasDetails() || notices().length) {
@@ -25,25 +27,19 @@ import { Icon } from '../../shared/ui/icon';
             }
           </ul>
         }
-        @if (notices().length) {
-          <div class="party-notices">
-            <h2 class="party-notices-title"><span aria-hidden="true">📢</span> Avisos</h2>
-            <ul class="party-notice-list">
-              @for (notice of notices(); track $index; let i = $index) {
-                <li class="party-notice" [attr.data-tone]="i % 3">{{ notice }}</li>
-              }
-            </ul>
-          </div>
-        }
+        <app-notices-chat [notices]="notices()" [people]="people()" />
       </section>
     }
   `,
 })
 export class EventInfo {
   readonly event = input<EventDoc | null>(null);
+  /** Mural já normalizado (InviteFlow.notices). */
+  readonly notices = input<readonly EventNotice[]>([]);
+  /** Autores do mural (InviteFlow.noticeAuthors). */
+  readonly people = input<ReadonlyMap<string, ChatPerson>>(new Map());
   protected readonly hasDetails = computed(() => {
     const e = this.event();
     return !!e && !!(e.partyDate || e.partyPlace || e.budget);
   });
-  protected readonly notices = computed(() => (this.event()?.notices ?? []).filter((n) => n.trim()));
 }

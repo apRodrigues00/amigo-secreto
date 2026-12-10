@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { IDLE, MISSING, type Live } from '../../core/data/live';
 import type { DrawDoc, EventDoc, InviteDoc } from '../../core/models';
+import type { ChatPerson } from '../../core/utils/notices';
 import { byName } from '../../core/utils/text';
 import { InviteFlow, type Profile } from '../participant/invite-flow';
 import { SimulationEngine, type SimPerson } from './simulation-engine';
@@ -54,6 +55,10 @@ export class SimulatedInviteStore extends InviteFlow {
     const p = this.engine.byId(d.data.receiverId);
     return p ? ready(profileOf(p)) : MISSING;
   });
+
+  readonly noticeAuthors = computed<ReadonlyMap<string, ChatPerson>>(
+    () => new Map(this.engine.people().map((p) => [p.id, { name: p.name, photo: p.photo }])),
+  );
 
   readonly everyone = computed(() =>
     this.screen() === 'waiting' ? this.engine.people().map((p) => ({ id: p.id, ...profileOf(p) })).sort(byName) : [],
