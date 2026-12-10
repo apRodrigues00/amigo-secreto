@@ -122,6 +122,73 @@
     animation: star-twinkle 2.4s ease-in-out infinite;
   }
 
+  /* Linha do cabeçalho: marca + botão "Como usar" (no topo, nunca flutuante) */
+  .site-header-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+
+  .site-header-row.has-help {
+    justify-content: space-between;
+  }
+
+  .site-header-row.has-help .brand {
+    justify-content: flex-start;
+    min-width: 0;
+    font-size: 1.1rem;
+    text-wrap: balance; /* "Amigo Secreto / de Natal", nunca "…de / Natal" */
+  }
+
+  .help-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 46px;
+    margin-top: 0.5rem;
+    padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-ouro-claro);
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .help-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .help-btn-icon {
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--color-ouro-claro);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (min-width: 640px) {
+    .site-header-row.has-help .brand {
+      font-size: 1.45rem;
+    }
+
+    .help-btn {
+      min-height: 48px;
+      font-size: 1.05rem;
+      padding-inline: 0.75rem 1rem;
+    }
+  }
+
   .site-main {
     position: relative;
     z-index: 1;
@@ -1148,6 +1215,237 @@
   .dialog-badge-danger {
     background: var(--color-natal-claro);
     color: var(--color-natal);
+  }
+
+  /* ---------------------------------------------------------------------------
+     Tutorial "Como usar" (features/tutorial): tela cheia no celular, janela no computador
+     --------------------------------------------------------------------------- */
+  .scroll-locked {
+    overflow: hidden;
+  }
+
+  .tutorial {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-creme);
+    color: var(--color-tinta);
+  }
+
+  .tutorial[open] {
+    display: flex;
+    flex-direction: column;
+    animation: dialog-in 0.25s ease-out;
+  }
+
+  .tutorial::backdrop {
+    background: rgba(43, 29, 20, 0.6);
+    backdrop-filter: blur(2px);
+  }
+
+  @media (min-width: 640px) {
+    .tutorial {
+      width: min(40rem, calc(100vw - 3rem));
+      height: min(54rem, calc(100dvh - 3rem));
+      margin: auto;
+      border: 3px solid var(--color-borda);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 30px 60px -20px rgba(43, 29, 20, 0.5);
+    }
+  }
+
+  .tutorial-head {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.75rem 1rem 0.8rem;
+    background: var(--color-neve);
+    border-bottom: 2px solid var(--color-borda);
+  }
+
+  .tutorial-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .tutorial-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-pinheiro);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .tutorial-progress {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .tutorial-close {
+    flex: none;
+  }
+
+  .tutorial-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    min-height: 2rem;
+  }
+
+  .tutorial-dots {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .tutorial-dots li {
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: var(--color-borda);
+    transition:
+      width 0.25s ease,
+      background-color 0.25s ease;
+  }
+
+  .tutorial-dots li.is-done {
+    background: #8fbf9f;
+  }
+
+  .tutorial-dots li.is-active {
+    width: 30px;
+    background: var(--color-pinheiro);
+  }
+
+  .tutorial-dots li.is-here {
+    box-shadow: 0 0 0 2px var(--color-neve), 0 0 0 4px var(--color-ouro);
+  }
+
+  .tutorial-here {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 9999px;
+    background: var(--color-ouro-palido);
+    border: 1.5px solid var(--color-ouro);
+    color: #6b4a00;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .tutorial-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .tutorial-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.45rem;
+    line-height: 1.2;
+  }
+
+  .tutorial-text {
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  /* Moldura da prévia: deixa claro que é só um exemplo */
+  .tutorial-frame {
+    flex: none;
+    margin-top: 0.25rem;
+    border: 2px solid var(--color-tinta-suave);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #f6eedf;
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.6);
+  }
+
+  .tutorial-frame-label {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    background: var(--color-tinta);
+    color: white;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+
+  .tutorial-frame-content {
+    zoom: 0.78;
+    padding: 1.25rem 0.9rem 1.5rem;
+  }
+
+  .tutorial-foot {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    background: var(--color-neve);
+    border-top: 2px solid var(--color-borda);
+  }
+
+  .tutorial-foot .btn {
+    min-height: 52px;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .tutorial-head,
+    .tutorial-body,
+    .tutorial-foot {
+      padding-inline: 1.5rem;
+    }
+
+    .tutorial-title {
+      font-size: 1.7rem;
+    }
+
+    .tutorial-text {
+      font-size: 1.15rem;
+    }
+
+    .tutorial-frame-content {
+      zoom: 0.85;
+    }
+  }
+
+  .tutorial-loading {
+    position: fixed;
+    z-index: 95;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.75rem 1.25rem;
+    border-radius: 9999px;
+    background: var(--color-tinta);
+    color: white;
+    font-weight: 700;
   }
 
   .toasts {
