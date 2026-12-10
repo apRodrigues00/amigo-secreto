@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { DEFAULT_EVENT, type DrawDoc, type EventDoc } from '../../core/models';
 import { runValidatedDraw, type DrawReport } from '../../core/utils/draw-check';
+import { normalizeNotices } from '../../core/utils/notices';
 import { generateShortCode, generateToken } from '../../core/utils/random';
 import { sattoloCycle } from '../../core/utils/sattolo';
 import type { DrawKind } from '../../shared/ui/draw-status-card';
@@ -22,6 +23,8 @@ export interface SimSeed {
   name: string;
   photo: string | null;
   gifts: string[];
+  /** ID real de quem foi copiado (só para o mural apontar para a pessoa certa na simulação). */
+  sourceId?: string;
 }
 
 export interface SimPerson extends SimSeed {
@@ -80,7 +83,7 @@ export class SimulationEngine {
   /** Começa do zero com estas pessoas (fictícias ou copiadas, só em memória). */
   load(source: SimSource, seeds: readonly SimSeed[], details: SimEventDetails | null = null): void {
     this.source.set(source);
-    this.seeds = seeds.map((s) => ({ name: s.name, photo: s.photo, gifts: [...s.gifts] }));
+    this.seeds = seeds.map((s) => ({ name: s.name, photo: s.photo, gifts: [...s.gifts], sourceId: s.sourceId }));
     this.details = details;
     this.restart();
   }
@@ -91,13 +94,22 @@ export class SimulationEngine {
     this.extras = 0;
     this.draws.set(new Map());
     this.lastDraw.set(null);
+    const used = new Set<string>();
+    const people = this.seeds.map((seed) => this.makePerson(seed, used));
+    // Mural: autor real → pessoa copiada. Sem correspondência (ex.: elenco fictício),
+    // o recado aparece como aviso da organização, igual a um participante removido.
+    const simId = new Map(people.filter((p) => p.sourceId).map((p) => [p.sourceId, p.id]));
+    const notices = normalizeNotices(this.details?.notices).map((n) => ({
+      ...n,
+      authorParticipantId: (n.authorParticipantId && simId.get(n.authorParticipantId)) || null,
+    }));
     this.event.set({
       ...DEFAULT_EVENT,
       ...(this.details ?? {}),
+      notices,
       title: this.details?.title ? `${this.details.title} (simulação)` : SIM_EVENT_TITLE,
     });
-    const used = new Set<string>();
-    this.people.set(this.seeds.map((seed) => this.makePerson(seed, used)));
+    this.people.set(people);
   }
 
   // ------------------------------------------------ controles do organizador

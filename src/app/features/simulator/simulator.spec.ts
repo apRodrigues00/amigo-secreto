@@ -80,6 +80,43 @@ describe('SimulationEngine (sandbox em memória)', () => {
     expect(p.id.startsWith('sim-')).toBe(true);
     expect(p.token.startsWith('sim-')).toBe(true);
   });
+
+  it('mural: autor real aponta para a pessoa copiada; sem correspondência vira aviso geral', () => {
+    const { engine, store } = setup();
+    const details = {
+      title: 'Natal',
+      partyDate: '',
+      partyPlace: '',
+      budget: '',
+      notices: [
+        'Tudo na conta do Piau!!!',
+        { id: 'n1', text: 'Eu pago a cerveja!', authorParticipantId: 'real-santinho' },
+        { id: 'n2', text: 'Cadê meu latão?', authorParticipantId: 'real-que-saiu' },
+      ],
+    };
+    engine.load('clone', [{ name: 'Tio Santinho', photo: null, gifts: [], sourceId: 'real-santinho' }], details);
+    const [santinho] = engine.people();
+    expect(store.notices().map((n) => n.authorParticipantId)).toEqual([null, santinho.id, null]);
+    expect(store.noticeAuthors().get(santinho.id)?.name).toBe('Tio Santinho');
+
+    engine.load('fictional', FICTIONAL_CAST, details);
+    expect(store.notices().every((n) => n.authorParticipantId === null)).toBe(true);
+  });
+
+  it('mural: autor removido na simulação some do mapa (a tela mostra como aviso geral)', () => {
+    const { engine, store } = setup();
+    engine.load('clone', [{ name: 'Dé', photo: null, gifts: [], sourceId: 'real-de' }], {
+      title: 'Natal',
+      partyDate: '',
+      partyPlace: '',
+      budget: '',
+      notices: [{ id: 'n1', text: 'Um latão para o Dé', authorParticipantId: 'real-de' }],
+    });
+    const [de] = engine.people();
+    engine.remove(de.id);
+    expect(store.notices()[0].authorParticipantId).toBe(de.id);
+    expect(store.noticeAuthors().has(de.id)).toBe(false);
+  });
 });
 
 describe('SimulatedInviteStore (telas reais do participante, dados simulados)', () => {

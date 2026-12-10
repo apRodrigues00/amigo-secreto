@@ -274,7 +274,7 @@ export class SimulatorPage {
   }
 
   protected cloneReal(): void {
-    const seeds = this.admin.rows().map((r) => ({ name: r.name, photo: r.photo, gifts: [...r.gifts] }));
+    const seeds = this.admin.rows().map((r) => ({ name: r.name, photo: r.photo, gifts: [...r.gifts], sourceId: r.id }));
     this.engine.load('clone', seeds, this.eventDetails());
     this.store.reset();
   }
