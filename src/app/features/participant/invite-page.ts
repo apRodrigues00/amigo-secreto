@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input } from '@angular/core';
+import { TutorialContext, stepForScreen } from '../../core/ui/tutorial-context';
 import { InviteFlow } from './invite-flow';
 import { InviteFlowView } from './invite-flow-view';
 import { InviteStore } from './invite.store';
@@ -18,5 +19,7 @@ export class InvitePage {
 
   constructor() {
     effect(() => this.store.setToken(this.token().trim() || null));
+    // "Como usar" abre no passo da tela em que a pessoa está.
+    inject(TutorialContext).track(() => stepForScreen(this.store.screen()), inject(DestroyRef));
   }
 }
