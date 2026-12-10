@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../shared/ui/toast';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
-import { MAX_NOTICES, NOTICE_MAX_LENGTH } from '../../core/models';
+import { NoticesChat } from '../../shared/ui/notices-chat';
+import type { EventNotice } from '../../core/models';
+import { normalizeNotices } from '../../core/utils/notices';
+import { byName } from '../../core/utils/text';
 import { AdminData } from './admin-data';
-import { GiftListEditor } from './gift-list-editor';
+import { NoticesEditor } from './notices-editor';
 
 @Component({
   selector: 'app-event-settings',
-  imports: [RouterLink, Icon, FocusOnInit, GiftListEditor],
+  imports: [RouterLink, Icon, FocusOnInit, NoticesEditor, NoticesChat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen" animate.enter="screen-enter">
@@ -35,18 +38,14 @@ import { GiftListEditor } from './gift-list-editor';
           <label for="valor" class="field-label">Valor sugerido do presente</label>
           <input #v id="valor" class="field" maxlength="40" placeholder="Ex.: R$ 100" [value]="budget()" (input)="budget.set(v.value)" />
         </div>
-        <app-gift-list-editor
-          [(items)]="notices"
-          legend="Avisos 📢"
-          hint="Brincadeiras e recados divertidos para a família. Cada aviso aparece em uma linha, colorido, junto dos dados da festa."
-          placeholder="Ex.: Quem chegar atrasado lava a louça!"
-          itemLabel="Aviso"
-          addLabel="Adicionar aviso"
-          idPrefix="aviso"
-          [max]="maxNotices"
-          [maxLength]="noticeMaxLength"
-          [limitLabel]="'Limite de ' + maxNotices + ' avisos.'"
-        />
+        <app-notices-editor [(items)]="notices" [people]="people()" [peopleReady]="!data.loading()" />
+        @if (preview().length) {
+          <div class="flex flex-col gap-2">
+            <p class="field-label">Prévia do mural</p>
+            <p class="text-tinta-suave text-base">É assim que a família vai ver (atualiza enquanto você digita).</p>
+            <app-notices-chat [notices]="preview()" [people]="peopleMap()" />
+          </div>
+        }
         <p class="field-error" role="alert">{{ error() }}</p>
         <button type="submit" class="btn btn-primary" [disabled]="saving()">
           <app-icon name="check" />
@@ -57,16 +56,23 @@ import { GiftListEditor } from './gift-list-editor';
   `,
 })
 export class EventSettings {
-  private readonly data = inject(AdminData);
+  protected readonly data = inject(AdminData);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   protected readonly title = signal('');
   protected readonly partyDate = signal('');
   protected readonly partyPlace = signal('');
   protected readonly budget = signal('');
-  protected readonly notices = signal<string[]>([]);
-  protected readonly maxNotices = MAX_NOTICES;
-  protected readonly noticeMaxLength = NOTICE_MAX_LENGTH;
+  protected readonly notices = signal<EventNotice[]>([]);
+  protected readonly people = computed(() =>
+    this.data
+      .rows()
+      .map((r) => ({ id: r.id, name: r.name, photo: r.photo }))
+      .sort(byName),
+  );
+  protected readonly peopleMap = computed(() => new Map(this.people().map((p) => [p.id, p])));
+  /** Prévia: só mensagens com texto (o que de fato será gravado). */
+  protected readonly preview = computed(() => normalizeNotices(this.notices()));
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   private filled = false;
@@ -80,7 +86,7 @@ export class EventSettings {
         this.partyDate.set(e.partyDate);
         this.partyPlace.set(e.partyPlace);
         this.budget.set(e.budget);
-        this.notices.set([...(e.notices ?? [])]);
+        this.notices.set(normalizeNotices(e.notices));
         this.filled = true;
       });
     });
