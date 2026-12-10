@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { celebrate, preloadConfetti, prefersReducedMotion, wait } from '../../core/ui/celebrate';
+import { Celebration, prefersReducedMotion, wait } from '../../core/ui/celebrate';
 import { SoundService } from '../../core/ui/sound.service';
 import { firstName } from '../../core/utils/text';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
@@ -66,12 +66,13 @@ type Phase = 'idle' | 'shaking' | 'opening';
 export class GiftReveal {
   private readonly store = inject(InviteFlow);
   private readonly sound = inject(SoundService);
+  private readonly celebration = inject(Celebration);
   protected readonly phase = signal<Phase>('idle');
   protected readonly name = () => firstName(this.store.meData()?.name ?? '');
   private destroyed = false;
 
   constructor() {
-    void preloadConfetti();
+    this.celebration.preload();
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.store.cancelReveal();
@@ -91,7 +92,7 @@ export class GiftReveal {
 
     this.phase.set('opening');
     this.sound.playChime();
-    void celebrate();
+    this.celebration.burst();
     await wait(reduced ? 250 : 1150);
     if (this.destroyed) return;
 

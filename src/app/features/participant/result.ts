@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { sparkleStars } from '../../core/ui/celebrate';
+import { Celebration } from '../../core/ui/celebrate';
 import { Avatar } from '../../shared/ui/avatar';
 import { FocusOnInit } from '../../shared/ui/focus-on-init';
 import { Icon } from '../../shared/ui/icon';
@@ -61,7 +61,7 @@ export class Result {
   protected readonly hidden = signal(!this.fresh);
 
   constructor() {
-    if (this.fresh) void sparkleStars();
+    if (this.fresh) inject(Celebration).sparkle();
   }
 
   protected show(): void {

@@ -1,3 +1,5 @@
+import { Injectable } from '@angular/core';
+
 type ConfettiFn = typeof import('canvas-confetti');
 
 let loader: Promise<ConfettiFn> | null = null;
@@ -47,4 +49,23 @@ export async function sparkleStars(): Promise<void> {
 
 export function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Efeitos de comemoração como serviço injetável: as telas usam este serviço,
+ * e a prévia do tutorial troca por uma versão silenciosa (sem confete na tela inteira).
+ */
+@Injectable({ providedIn: 'root' })
+export class Celebration {
+  preload(): void {
+    void preloadConfetti();
+  }
+
+  burst(): void {
+    void celebrate();
+  }
+
+  sparkle(): void {
+    void sparkleStars();
+  }
 }
