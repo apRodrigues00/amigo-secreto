@@ -21,7 +21,7 @@ import { Toasts } from './shared/ui/toast';
     <main id="conteudo" class="site-main">
       <router-outlet />
     </main>
-    <footer class="site-footer">Feito com carinho para a família 🎄</footer>
+    <footer class="site-footer">Venha celebrar o Natal com a gente. Afinal, a uva passa junta, a gente também deveria juntar. 🎄</footer>
     <app-toasts />
   `,
 })
