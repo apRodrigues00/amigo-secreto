@@ -10,10 +10,28 @@ export interface EventDoc {
   partyDate: string;
   partyPlace: string;
   budget: string;
-  /** "Avisos" da festa: brincadeiras e recados divertidos, um por linha. Opcional (eventos antigos não têm). */
-  notices?: string[];
+  /**
+   * Mural da festa (chat da família): recados e brincadeiras.
+   * Opcional (eventos antigos não têm) e pode conter o formato antigo (texto simples):
+   * leia SEMPRE com `normalizeNotices` (core/utils/notices.ts).
+   */
+  notices?: StoredNotice[];
   updatedAt?: Timestamp;
 }
+
+/**
+ * Um recado do mural. Guarda só o ID do autor: nome e foto vêm de `participants`
+ * (nunca copiar a foto Base64 para cá — limite de 1 MB do documento).
+ */
+export interface EventNotice {
+  id: string;
+  text: string;
+  /** null = aviso geral da organização / Papai Noel. */
+  authorParticipantId: string | null;
+}
+
+/** Como pode estar gravado: os primeiros avisos eram só texto. */
+export type StoredNotice = EventNotice | string;
 
 export interface ParticipantDoc {
   name: string;
@@ -57,5 +75,6 @@ export const DEFAULT_EVENT: EventDoc = {
 
 export const MIN_PARTICIPANTS = 3;
 export const MAX_GIFTS = 20;
-export const MAX_NOTICES = 10;
-export const NOTICE_MAX_LENGTH = 160;
+/** Teto das firestore.rules (validação item a item cabe no limite de expressões). */
+export const MAX_NOTICES = 15;
+export const NOTICE_MAX_LENGTH = 200;

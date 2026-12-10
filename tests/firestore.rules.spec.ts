@@ -48,6 +48,8 @@ const event = (status: string, round: number) => ({
   partyPlace: 'Casa da vó',
   budget: 'R$ 100',
 });
+const notice = (i: number) => ({ id: `n${i}`, text: `Recado ${i}`, authorParticipantId: i % 2 ? 'ana' : null });
+const fullMural = () => Array.from({ length: 15 }, (_, i) => notice(i));
 const person = (name: string) => ({ name, photo: null, gifts: ['Livro'], createdAt: Timestamp.now() });
 
 async function seed(status = 'active', round = 1): Promise<void> {
@@ -312,14 +314,63 @@ describe('event', () => {
     await assertFails(updateDoc(doc(admin(), 'event/current'), { hacked: true }));
   });
 
-  it('avisos: lista opcional de até 10 itens', async () => {
+  it('mural: aceita recados com autor (só o ID) ou aviso geral, até 15 itens', async () => {
     await seed('preparing', 0);
     const ref = () => doc(admin(), 'event/current');
-    await assertSucceeds(updateDoc(ref(), { notices: ['Quem chegar atrasado lava a louça 🍽️', 'Tio Zé, nada de pavê!'] }));
+    await assertSucceeds(
+      updateDoc(ref(), {
+        notices: [
+          { id: 'n1', text: 'Eu pago a cerveja e lavo a louça!', authorParticipantId: 'ana' },
+          { id: 'n2', text: 'Importante: banho devidamente tomado', authorParticipantId: null },
+        ],
+      }),
+    );
     await assertSucceeds(updateDoc(ref(), { notices: [] }));
-    await assertFails(updateDoc(ref(), { notices: Array.from({ length: 11 }, (_, i) => `Aviso ${i}`) }));
+    await assertSucceeds(updateDoc(ref(), { notices: fullMural() }));
+    await assertFails(updateDoc(ref(), { notices: [...fullMural(), notice(15)] }));
     await assertFails(updateDoc(ref(), { notices: 'não é lista' }));
-    await assertFails(updateDoc(doc(guest(), 'event/current'), { notices: ['Hack'] }));
+    await assertFails(updateDoc(doc(guest(), 'event/current'), { notices: [notice(0)] }));
+    await assertFails(updateDoc(doc(stranger(), 'event/current'), { notices: [notice(0)] }));
+  });
+
+  it('mural: recusa recado malformado em qualquer posição (tipos, tamanho, campos extras)', async () => {
+    await seed('preparing', 0);
+    const ref = () => doc(admin(), 'event/current');
+    const last = (bad: unknown) => updateDoc(ref(), { notices: [...fullMural().slice(0, 14), bad] });
+    await assertFails(last({ ...notice(14), text: 'x'.repeat(201) }));
+    await assertFails(last({ ...notice(14), text: '' }));
+    await assertFails(last({ ...notice(14), photo: 'data:image/webp;base64,AAAA' }));
+    await assertFails(last({ id: 'n14', text: 'sem autor' }));
+    await assertFails(last({ ...notice(14), authorParticipantId: 42 }));
+    await assertFails(last({ ...notice(14), id: '' }));
+    await assertFails(last(7));
+    await assertSucceeds(last(notice(14)));
+    // pior caso: todos com autor e texto no tamanho máximo
+    await assertSucceeds(
+      updateDoc(ref(), {
+        notices: Array.from({ length: 15 }, (_, i) => ({ id: `id-${i}-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX`.slice(0, 40), text: '🎄'.repeat(100), authorParticipantId: 'A1b2C3d4E5f6G7h8I9j0' })),
+      }),
+    );
+  });
+
+  it('mural: avisos antigos (texto simples) seguem válidos e não travam o sorteio', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(db(ctx), 'event/current'), { ...event('preparing', 0), notices: ['Tudo na conta do Piau!!!'] }),
+    );
+    await assertSucceeds(updateDoc(doc(admin(), 'event/current'), { title: 'Natal 2026' }));
+    await assertFails(updateDoc(doc(admin(), 'event/current'), { notices: ['x'.repeat(201)] }));
+  });
+
+  it('mural cheio não atrapalha o sorteio em lote', async () => {
+    await seed('preparing', 0);
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(db(ctx), 'event/current'), { notices: fullMural() }));
+    const d = admin();
+    const batch = writeBatch(d);
+    batch.update(doc(d, 'event/current'), { status: 'active', round: 1, updatedAt: serverTimestamp() });
+    batch.set(doc(d, `draws/${TOKEN_A}`), { receiverId: 'bia', round: 1 });
+    batch.set(doc(d, `draws/${TOKEN_B}`), { receiverId: 'caio', round: 1 });
+    batch.set(doc(d, `draws/${TOKEN_C}`), { receiverId: 'ana', round: 1 });
+    await assertSucceeds(batch.commit());
   });
 
   it('admin cria o evento inicial', async () => {

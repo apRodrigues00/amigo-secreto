@@ -49,8 +49,43 @@ service cloud.firestore {
         && isShortString(data.partyDate, 0, 80)
         && isShortString(data.partyPlace, 0, 120)
         && isShortString(data.budget, 0, 40)
-        // "Avisos" (brincadeiras): lista curta; regras não têm laço, então o tamanho de cada item é limitado no app.
-        && (!('notices' in data) || (data.notices is list && data.notices.size() <= 10));
+        && (!('notices' in data) || (data.notices is list && data.notices.size() <= 15));
+    }
+
+    // Mural da festa (chat da família). Cada recado guarda só o ID do autor (nunca a foto),
+    // e o formato antigo (texto simples) continua aceito para não travar o evento antes de
+    // o organizador salvar de novo os dados da festa.
+    // Escrito de forma enxuta (regex + ternário) para 15 recados caberem no limite de
+    // 1000 expressões por requisição. Tipo errado em `matches`/`keys` = erro = negado.
+    function validNotice(n) {
+      // Mapa com exatamente 3 chaves; ler as três (chave ausente = erro = negado) garante quais são.
+      return n is string
+        ? n.size() <= 200
+        : n.size() == 3
+          && n.id.matches('[A-Za-z0-9_-]{1,40}')
+          && n.text.matches('(?s).{1,200}')
+          && (n.authorParticipantId == null || n.authorParticipantId.matches('[A-Za-z0-9_-]{1,64}'));
+    }
+
+    // As regras não têm laço: o limite de 15 itens (MAX_NOTICES) permite checar cada posição
+    // explicitamente, com folga no limite de 1000 expressões (o teto medido no emulador é 17).
+    function validNotices(notices) {
+      return notices is list && notices.size() <= 15
+        && (notices.size() <= 0 || validNotice(notices[0]))
+        && (notices.size() <= 1 || validNotice(notices[1]))
+        && (notices.size() <= 2 || validNotice(notices[2]))
+        && (notices.size() <= 3 || validNotice(notices[3]))
+        && (notices.size() <= 4 || validNotice(notices[4]))
+        && (notices.size() <= 5 || validNotice(notices[5]))
+        && (notices.size() <= 6 || validNotice(notices[6]))
+        && (notices.size() <= 7 || validNotice(notices[7]))
+        && (notices.size() <= 8 || validNotice(notices[8]))
+        && (notices.size() <= 9 || validNotice(notices[9]))
+        && (notices.size() <= 10 || validNotice(notices[10]))
+        && (notices.size() <= 11 || validNotice(notices[11]))
+        && (notices.size() <= 12 || validNotice(notices[12]))
+        && (notices.size() <= 13 || validNotice(notices[13]))
+        && (notices.size() <= 14 || validNotice(notices[14]));
     }
 
     function validPhoto(photo) {
@@ -73,10 +108,14 @@ service cloud.firestore {
     match /event/{docId} {
       allow read: if docId == 'current';
       allow create: if isAdmin() && docId == 'current'
-        && validEvent(request.resource.data);
+        && validEvent(request.resource.data)
+        && (!('notices' in request.resource.data) || validNotices(request.resource.data.notices));
+      // O mural só é revalidado item a item quando muda (o sorteio e os outros campos não pagam esse custo).
       allow update: if isAdmin() && docId == 'current'
         && validEvent(request.resource.data)
-        && request.resource.data.round >= resource.data.round;
+        && request.resource.data.round >= resource.data.round
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notices'])
+          || validNotices(request.resource.data.notices));
       allow delete: if false;
     }
 

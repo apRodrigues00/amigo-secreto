@@ -13,21 +13,23 @@ import {
 import { dataOf, liveDoc, liveQuery } from '../../core/data/live';
 import {
   DEFAULT_EVENT,
-  MAX_NOTICES,
   MIN_PARTICIPANTS,
-  NOTICE_MAX_LENGTH,
   type EventDoc,
+  type EventNotice,
   type InviteDoc,
   type ParticipantDoc,
   type WithId,
 } from '../../core/models';
 import { connectionFailureReport, type DrawReport } from '../../core/utils/draw-check';
+import { prepareNoticesForSave } from '../../core/utils/notices';
 import { generateShortCode, generateToken } from '../../core/utils/random';
 import { AdminAuth } from './admin-auth';
 import { ADMIN_DB } from './admin-firebase';
 import { commitNewRound } from './draw-engine';
 
-export type EventDetails = Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget'> & { notices: string[] };
+export type EventDetails = Pick<EventDoc, 'title' | 'partyDate' | 'partyPlace' | 'budget'> & {
+  notices: readonly EventNotice[];
+};
 
 export interface ParticipantInput {
   name: string;
@@ -115,10 +117,8 @@ export class AdminData {
       partyDate: details.partyDate.trim(),
       partyPlace: details.partyPlace.trim(),
       budget: details.budget.trim(),
-      notices: details.notices
-        .map((n) => n.trim().slice(0, NOTICE_MAX_LENGTH))
-        .filter(Boolean)
-        .slice(0, MAX_NOTICES),
+      // Só o ID do autor (nunca a foto): o documento fica leve e acompanha edições do perfil.
+      notices: prepareNoticesForSave(details.notices),
       updatedAt: serverTimestamp(),
     });
   }
