@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal, signal } from '@angular/core';
 import { Icon } from '../../shared/ui/icon';
 
 /**
@@ -46,8 +46,10 @@ export class CodeForm {
   readonly lookup = input.required<CodeLookup>();
   readonly fieldId = input('codigo');
   readonly hint = input('O código está na mensagem que você recebeu pelo WhatsApp.');
+  /** Código já preenchido (usado no exemplo do tutorial). */
+  readonly preset = input('');
 
-  protected readonly code = signal('');
+  protected readonly code = linkedSignal(() => this.preset());
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
