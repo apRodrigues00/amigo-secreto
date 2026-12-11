@@ -1,4 +1,4 @@
-import { inviteLink, inviteMessage, whatsappUrl } from './whatsapp';
+import { hasGifts, inviteLink, inviteMessage, missingGiftsMessage, whatsappUrl } from './whatsapp';
 
 describe('convite pelo WhatsApp', () => {
   const event = { title: 'Amigo Secreto da Família', partyDate: '24/12 às 19h', partyPlace: '', budget: 'R$ 100' };
@@ -28,5 +28,36 @@ describe('convite pelo WhatsApp', () => {
 
   it('codifica a mensagem para o wa.me', () => {
     expect(whatsappUrl('Olá & tchau')).toBe('https://wa.me/?text=Ol%C3%A1%20%26%20tchau');
+  });
+});
+
+describe('lembrete de presentes para o grupo', () => {
+  it('só conta como "tem presente" quem tem pelo menos um item preenchido', () => {
+    expect(hasGifts(['Livro'])).toBe(true);
+    expect(hasGifts([])).toBe(false);
+    expect(hasGifts(['  ', ''])).toBe(false);
+    expect(hasGifts(undefined)).toBe(false);
+  });
+
+  it('lista os nomes, um por linha, com o título da festa', () => {
+    const msg = missingGiftsMessage({ names: ['Tio Zé', 'Vó Lurdes'], eventTitle: 'Natal da Família' });
+    expect(msg).toContain('*Natal da Família*');
+    expect(msg).toContain('Ainda faltam as sugestões de presente de:');
+    expect(msg).toContain('• Tio Zé\n• Vó Lurdes');
+    expect(msg).toContain('Me mandem 2 ou 3 ideias');
+    expect(msg).toContain('quem tirar vocês!');
+  });
+
+  it('fala no singular quando falta só uma pessoa', () => {
+    const msg = missingGiftsMessage({ names: ['Bia'], eventTitle: 'Natal' });
+    expect(msg).toContain('Ainda falta a sugestão de presente de:');
+    expect(msg).toContain('• Bia');
+    expect(msg).toContain('Me manda 2 ou 3 ideias');
+    expect(msg).toContain('quem tirar você!');
+  });
+
+  it('sem ninguém faltando não há mensagem; título vazio vira "Amigo Secreto"', () => {
+    expect(missingGiftsMessage({ names: [], eventTitle: 'Natal' })).toBe('');
+    expect(missingGiftsMessage({ names: ['Bia'], eventTitle: '  ' })).toContain('*Amigo Secreto*');
   });
 });
