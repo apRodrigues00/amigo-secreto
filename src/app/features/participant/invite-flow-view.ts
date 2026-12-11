@@ -23,6 +23,16 @@ import { Waiting } from './waiting';
         <div class="loading-ornament" aria-hidden="true"></div>
         <p class="screen-lead">Carregando o seu convite…</p>
       </section>
+    } @else if (s === 'offline') {
+      <section class="screen items-center text-center" animate.enter="screen-enter">
+        <div class="loading-ornament" aria-hidden="true"></div>
+        <h1 class="screen-title" appFocusOnInit>Sua internet parece fraca ou sem sinal</h1>
+        <p class="screen-lead" role="status">Assim que ela voltar, a tela atualiza sozinha!</p>
+        <button type="button" class="btn btn-primary btn-xl w-full" (click)="store.retry()">
+          <app-icon name="refresh" />
+          <span>Tentar de novo</span>
+        </button>
+      </section>
     } @else if (s === 'not-found') {
       <section class="screen text-center" animate.enter="screen-enter">
         <h1 class="screen-title" appFocusOnInit>Não encontramos esse convite</h1>

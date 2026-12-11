@@ -6,6 +6,7 @@ const ready = <T>(data: T): Live<T> => ({ state: 'ready', data });
 const missing: Live<never> = { state: 'missing' };
 const loading: Live<never> = { state: 'loading' };
 const idle: Live<never> = { state: 'idle' };
+const slow: Live<never> = { state: 'loading', slow: true };
 
 const person = (name: string): ParticipantDoc => ({ name, photo: null, gifts: [], createdAt: null as never });
 const event = (status: EventDoc['status'], round: number): EventDoc => ({
@@ -104,6 +105,21 @@ describe('computeScreen (máquina de estados do participante)', () => {
     expect(computeScreen(base({ draw: ready<DrawDoc>({ receiverId: 'bia', round: 0 }) })).waitingReason).toBe(
       'adjusting',
     );
+    expect(computeScreen(base({ draw: missing })).waitingReason).toBe('adjusting');
+  });
+
+  it('internet fraca: o que ainda não foi confirmado demora → aviso "sem internet", nunca "não encontrado"', () => {
+    // "não existe" só no cache vira 'loading' no liveDoc; se demorar demais, 'slow'
+    expect(computeScreen(base({ invite: loading })).screen).toBe('loading');
+    expect(computeScreen(base({ invite: slow })).screen).toBe('offline');
+    expect(computeScreen(base({ me: slow })).screen).toBe('offline');
+    expect(computeScreen(base({ event: slow })).screen).toBe('offline');
+    expect(computeScreen(base({ draw: slow })).screen).toBe('offline');
+    expect(computeScreen(base({ receiver: slow })).screen).toBe('offline');
+  });
+
+  it('servidor confirmou que não existe → "não encontrado"/"ajustando" na hora', () => {
+    expect(computeScreen(base({ invite: missing })).screen).toBe('not-found');
     expect(computeScreen(base({ draw: missing })).waitingReason).toBe('adjusting');
   });
 

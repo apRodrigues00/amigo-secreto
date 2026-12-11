@@ -7,6 +7,7 @@ describe('tutorial "Como usar": tela → passo inicial', () => {
     const expected: Record<InviteScreen | 'home', (typeof TUTORIAL_STEP_IDS)[number]> = {
       home: 'code',
       loading: 'code',
+      offline: 'code',
       'not-found': 'code',
       error: 'code',
       confirm: 'confirm',

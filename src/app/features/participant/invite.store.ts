@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { collection, doc, documentId, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { PARTICIPANT_DB } from '../../core/firebase/participant-firebase';
-import { dataOf, liveDoc, liveQuery } from '../../core/data/live';
+import { dataOf, liveDoc, liveQuery, reconnectLive } from '../../core/data/live';
 import type { DrawDoc, EventDoc, InviteDoc, ParticipantDoc } from '../../core/models';
 import { forget, isConfirmed, remember } from '../../core/ui/remembered-guest';
 import { noticeAuthorIds, type ChatPerson } from '../../core/utils/notices';
@@ -94,7 +94,8 @@ export class InviteStore extends InviteFlow {
     void this.router.navigateByUrl('/');
   }
 
+  /** Reinscreve os listeners em memória (sem recarregar a página). */
   retry(): void {
-    location.reload();
+    reconnectLive();
   }
 }

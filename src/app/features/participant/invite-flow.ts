@@ -45,7 +45,7 @@ export abstract class InviteFlow {
   protected abstract recordViewed(token: string, round: number): Promise<void>;
   /** Botão "Digitar meu código" da tela de convite não encontrado. */
   abstract goHome(): void;
-  /** Botão "Tentar de novo" da tela de erro. */
+  /** Botão "Tentar de novo" das telas de erro e de internet fraca. */
   abstract retry(): void;
 
   // ------------------------------------------------------- estado derivado
