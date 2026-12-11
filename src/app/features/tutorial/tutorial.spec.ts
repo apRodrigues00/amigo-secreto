@@ -75,7 +75,7 @@ async function renderTutorial(here: TutorialStepId) {
 }
 
 describe('Tutorial (modal)', () => {
-  let storage: { get: ReturnType<typeof vi.spyOn>; set: ReturnType<typeof vi.spyOn> };
+  let storage: StorageSpies;
 
   beforeEach(() => {
     storage = { get: vi.spyOn(Storage.prototype, 'getItem'), set: vi.spyOn(Storage.prototype, 'setItem') };
@@ -136,34 +136,189 @@ describe('Tutorial (modal)', () => {
     expect(document.documentElement.classList.contains('scroll-locked')).toBe(false);
   });
 
-  it('a prévia de TODOS os passos é inerte e não tem efeitos colaterais', async () => {
+  it('a moldura é de TREINO (interativa, com selo claro) e percorrer os 6 passos não tem efeitos colaterais', async () => {
     const spies = setupSpies();
     const { el, fixture, click } = await renderTutorial('code');
-    const before = document.activeElement;
 
     for (const id of TUTORIAL_STEP_IDS) {
       const frame = el.querySelector<HTMLElement>('.tutorial-frame-content')!;
-      expect(frame.hasAttribute('inert'), id).toBe(true);
-      expect(frame.classList.contains('pointer-events-none'), id).toBe(true);
-      expect(frame.classList.contains('select-none'), id).toBe(true);
-      expect(el.querySelector('.tutorial-frame-label')?.textContent).toContain('EXEMPLO — Tela ilustrativa');
+      expect(frame.hasAttribute('inert'), id).toBe(false);
+      expect(frame.getAttribute('aria-hidden'), id).toBeNull();
+      expect(frame.classList.contains('pointer-events-none'), id).toBe(false);
+      const label = el.querySelector('.tutorial-frame-label')?.textContent ?? '';
+      expect(label).toContain('MODO TREINO');
+      expect(label).toContain('Pode tocar e testar à vontade! Nada aqui altera o sorteio real.');
+      expect(label).toContain('Reiniciar exemplo');
+      expect(el.querySelector('.tutorial-try')?.textContent).toContain('Experimente');
+      // a navegação do guia fica FORA da moldura de treino
+      expect(el.querySelector('.tutorial-frame')?.contains(el.querySelector('.tutorial-foot'))).toBe(false);
       expect(frame.querySelector('app-tutorial-preview'), id).not.toBeNull();
       if (id !== 'redrawn') await click('Próximo');
     }
     await fixture.whenStable();
+    expectNoSideEffects(spies, storage);
+  });
+});
 
-    expect(spies.firestoreTouched).not.toHaveBeenCalled();
-    expect(spies.navigate).not.toHaveBeenCalled();
-    expect(spies.navigateByUrl).not.toHaveBeenCalled();
-    expect(storage.set).not.toHaveBeenCalled();
-    expect(storage.get).not.toHaveBeenCalled();
-    expect(spies.realSound.playChime).not.toHaveBeenCalled();
-    expect(spies.realSound.unlock).not.toHaveBeenCalled();
-    expect(spies.realCelebration.preload).not.toHaveBeenCalled();
-    expect(spies.realCelebration.burst).not.toHaveBeenCalled();
-    expect(spies.realCelebration.sparkle).not.toHaveBeenCalled();
-    // o título da tela de exemplo não rouba o foco do tutorial
-    expect(document.activeElement === before || !el.querySelector('.tutorial-frame')?.contains(document.activeElement)).toBe(true);
+// ---------------------------------------------------------------------------
+type Spies = ReturnType<typeof setupSpies>;
+type StorageSpies = { get: ReturnType<typeof vi.spyOn>; set: ReturnType<typeof vi.spyOn> };
+
+function expectNoSideEffects(spies: Spies, storage: StorageSpies) {
+  expect(spies.firestoreTouched).not.toHaveBeenCalled();
+  expect(spies.navigate).not.toHaveBeenCalled();
+  expect(spies.navigateByUrl).not.toHaveBeenCalled();
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(storage.get).not.toHaveBeenCalled();
+  expect(spies.realSound.toggle).not.toHaveBeenCalled();
+  expect(spies.realSound.playChime).not.toHaveBeenCalled();
+  expect(spies.realSound.unlock).not.toHaveBeenCalled();
+  expect(spies.realCelebration.preload).not.toHaveBeenCalled();
+  expect(spies.realCelebration.burst).not.toHaveBeenCalled();
+  expect(spies.realCelebration.sparkle).not.toHaveBeenCalled();
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('Modo treino (tocar e testar dentro da moldura)', () => {
+  let storage: StorageSpies;
+  let spies: Spies;
+
+  beforeEach(() => {
+    storage = { get: vi.spyOn(Storage.prototype, 'getItem'), set: vi.spyOn(Storage.prototype, 'setItem') };
+    // "reduzir movimento": animações curtas e nenhum confete (o treino respeita a preferência)
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
+    spies = setupSpies();
+  });
+
+  afterEach(() => {
+    expectNoSideEffects(spies, storage);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function open(here: TutorialStepId) {
+    const t = await renderTutorial(here);
+    const frame = () => t.el.querySelector<HTMLElement>('.tutorial-frame-content')!;
+    const text = () => frame().textContent ?? '';
+    const tap = async (label: string, root: ParentNode = frame()) => {
+      const target = [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label));
+      expect(target, label).toBeDefined();
+      target!.click();
+      await t.fixture.whenStable();
+    };
+    return { ...t, frame, text, tap };
+  }
+
+  it('passo 1: código errado avisa, "Preencher exemplo" + "Entrar" dá os parabéns, sem sair da página', async () => {
+    const t = await open('code');
+    expect(t.text()).toContain('Experimente digitar 1225');
+
+    const field = t.frame().querySelector<HTMLInputElement>('input')!;
+    field.value = '9999';
+    field.dispatchEvent(new Event('input'));
+    await sleep(450);
+    await t.fixture.whenStable();
+    expect(t.text()).toContain('Não encontramos esse código');
+
+    await t.tap('Preencher exemplo');
+    expect(t.frame().querySelector<HTMLInputElement>('input')!.value).toBe('1225');
+    await t.tap('Entrar');
+    await sleep(450);
+    await t.fixture.whenStable();
+    expect(t.text()).toContain('Muito bem!');
+    expect(t.text()).toContain('isso abriria a confirmação do seu nome');
+    expect(document.activeElement?.classList.contains('practice-feedback')).toBe(true);
+
+    await t.tap('Testar de novo');
+    expect(t.text()).not.toContain('Muito bem!');
+    expect(t.frame().querySelector<HTMLInputElement>('input')!.value).toBe('');
+  });
+
+  it('passo 2: "Sim, sou eu!" e "Não sou eu" respondem com carinho e dá para testar de novo', async () => {
+    const t = await open('confirm');
+    expect(t.text()).toContain('Papai Noel');
+
+    await t.tap('Sim, sou eu!');
+    expect(t.text()).toContain('Ótimo!');
+    await t.tap('Testar de novo');
+    expect(t.text()).toContain('É você?');
+
+    await t.tap('Não sou eu');
+    expect(t.text()).toContain('Tudo bem!');
+    expect(t.text()).toContain('voltaria para digitar o seu código');
+  });
+
+  it('passo 4: tocar no presente abre de verdade, revela a Rena Rodolfo e "Fechar e testar de novo" repete', async () => {
+    const t = await open('ready');
+    t.frame().querySelector<HTMLButtonElement>('.giftbox')!.click();
+    await t.fixture.whenStable();
+    await sleep(500);
+    await t.fixture.whenStable();
+
+    expect(t.text()).toContain('Você conseguiu!');
+    expect(t.text()).toContain('Rena Rodolfo');
+    expect(t.text()).toContain('Meias vermelhas quentinhas');
+    expect(document.querySelector('.practice-confetti')).toBeNull(); // reduzir movimento: sem confete
+
+    await t.tap('Fechar e testar de novo');
+    expect(t.text()).toContain('Abrir meu Amigo Secreto');
+    expect(t.text()).not.toContain('Você conseguiu!');
+  });
+
+  it('passo 5: "Esconder nome" e "Toque para mostrar" funcionam no exemplo', async () => {
+    const t = await open('result');
+    expect(t.text()).toContain('Rena Rodolfo');
+
+    await t.tap('Esconder nome');
+    expect(t.text()).toContain('Toque para mostrar quem você tirou');
+    expect(t.frame().querySelector('.result-name')).toBeNull(); // nome escondido dos curiosos
+
+    await t.tap('Toque para mostrar');
+    expect(t.frame().querySelector('.result-name')?.textContent).toContain('Rena Rodolfo');
+  });
+
+  it('passo 6: "Sortear meu novo Amigo Secreto" leva à caixa de presente e ao novo resultado', async () => {
+    const t = await open('redrawn');
+    await t.tap('Sortear meu novo Amigo Secreto');
+    expect(t.text()).toContain('Abrir meu Amigo Secreto');
+
+    await t.tap('Abrir meu Amigo Secreto');
+    await sleep(500);
+    await t.fixture.whenStable();
+    expect(t.text()).toContain('Você conseguiu!');
+    expect(t.text()).toContain('Rena Rodolfo');
+  });
+
+  it('"Reiniciar exemplo" e a troca de passo deixam o treino limpo', async () => {
+    const t = await open('confirm');
+    await t.tap('Sim, sou eu!');
+    expect(t.text()).toContain('Ótimo!');
+
+    await t.tap('Reiniciar exemplo', t.el.querySelector('.tutorial-frame-label')!);
+    expect(t.text()).toContain('É você?');
+
+    await t.tap('Não sou eu');
+    await t.click('Próximo');
+    await t.click('Anterior');
+    expect(t.text()).toContain('É você?'); // voltou limpo, sem a resposta anterior
+  });
+
+  it('o som do treino liga só ali, sem gravar no aparelho', async () => {
+    const t = await open('ready');
+    await t.tap('Ligar som');
+    expect(t.text()).toContain('Desligar som');
+    await t.click('Próximo');
+    await t.click('Anterior');
+    expect(t.text()).toContain('Ligar som'); // exemplo novo: desligado de novo
+  });
+
+  it('Esc continua fechando, mesmo com o foco dentro do exemplo', async () => {
+    const t = await open('code');
+    t.frame().querySelector<HTMLInputElement>('input')!.focus();
+    t.el.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await t.fixture.whenStable();
+    expect(t.closed).toHaveBeenCalledTimes(1);
   });
 });
 

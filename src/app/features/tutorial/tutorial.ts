@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -20,7 +21,8 @@ import { TUTORIAL_STEPS, TUTORIAL_TOTAL, nextIndex, prevIndex, stepIndex } from 
 /**
  * Tutorial "Como usar": modal por cima da tela atual (sem trocar de rota).
  * Abre no passo da tela em que a pessoa está, permite navegar pelos 6 passos
- * e mostra cada tela real com personagens fictícios, só como ilustração.
+ * e mostra cada tela real com personagens fictícios em "modo treino": dá para
+ * tocar em tudo, mas o treino vive só na memória e some ao trocar de passo ou fechar.
  */
 @Component({
   selector: 'app-tutorial',
@@ -61,11 +63,21 @@ import { TUTORIAL_STEPS, TUTORIAL_TOTAL, nextIndex, prevIndex, stepIndex } from 
       <div #body class="tutorial-body">
         <h2 id="tutorial-titulo" class="tutorial-title">{{ step().title }}</h2>
         <p id="tutorial-texto" class="tutorial-text">{{ step().text }}</p>
-        <figure class="tutorial-frame">
-          <figcaption class="tutorial-frame-label">EXEMPLO — Tela ilustrativa</figcaption>
-          <div class="tutorial-frame-content pointer-events-none select-none" inert aria-hidden="true">
-            @for (id of [step().id]; track id) {
-              <app-tutorial-preview [step]="id" />
+        <p class="tutorial-try"><span aria-hidden="true">👉</span> <strong>Experimente:</strong> {{ step().tryIt }}</p>
+        <figure class="tutorial-frame" aria-labelledby="tutorial-treino">
+          <figcaption class="tutorial-frame-label">
+            <span id="tutorial-treino" class="tutorial-frame-badge">
+              <span class="tutorial-frame-kicker"><span aria-hidden="true">✋</span> MODO TREINO</span>
+              <span class="tutorial-frame-note">Pode tocar e testar à vontade! Nada aqui altera o sorteio real.</span>
+            </span>
+            <button type="button" class="tutorial-frame-reset" (click)="restart()">
+              <app-icon name="refresh" [size]="18" />
+              <span>Reiniciar exemplo</span>
+            </button>
+          </figcaption>
+          <div #frame class="tutorial-frame-content" tabindex="-1">
+            @for (key of [frameKey()]; track key) {
+              <app-tutorial-preview [step]="step().id" (restart)="restart(true)" />
             }
           </div>
         </figure>
@@ -101,9 +113,14 @@ export class Tutorial implements OnInit {
   protected readonly step = computed(() => TUTORIAL_STEPS[this.index()]);
   protected readonly isHere = computed(() => this.step().id === this.here());
   protected readonly isLast = computed(() => nextIndex(this.index()) === null);
+  /** Trocar de passo ou reiniciar recria o exemplo do zero (estado de treino limpo). */
+  private readonly resets = signal(0);
+  protected readonly frameKey = computed(() => `${this.step().id}:${this.resets()}`);
 
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
+  private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+  private readonly injector = inject(Injector);
 
   constructor() {
     // Trava a rolagem da página de fundo enquanto o tutorial está aberto.
@@ -138,6 +155,14 @@ export class Tutorial implements OnInit {
     const el = this.dlg().nativeElement;
     if (el.open && typeof el.close === 'function') el.close(); // dispara (close) → closed
     else this.closed.emit();
+  }
+
+  /** "Reiniciar exemplo" / "Testar de novo": exemplo novo; o foco não se perde se o botão era do exemplo. */
+  protected restart(fromInside = false): void {
+    this.resets.update((n) => n + 1);
+    if (fromInside) {
+      afterNextRender(() => this.frame().nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+    }
   }
 
   private go(target: number): void {

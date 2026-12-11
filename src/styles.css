@@ -1372,31 +1372,138 @@
     line-height: 1.5;
   }
 
-  /* Moldura da prévia: deixa claro que é só um exemplo */
+  .tutorial-try {
+    padding: 0.6rem 0.85rem;
+    border-radius: 14px;
+    background: var(--color-ouro-palido);
+    border: 1.5px solid var(--color-ouro);
+    color: #4a3300;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  /* Moldura de TREINO: tracejada e com selo próprio, bem diferente da navegação do guia */
   .tutorial-frame {
     flex: none;
     margin-top: 0.25rem;
-    border: 2px solid var(--color-tinta-suave);
-    border-radius: 18px;
+    border: 3px dashed var(--color-ouro);
+    border-radius: 20px;
     overflow: hidden;
     background: #f6eedf;
-    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.6);
   }
 
   .tutorial-frame-label {
-    display: block;
-    padding: 0.4rem 0.75rem;
-    background: var(--color-tinta);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--color-pinheiro);
+    color: white;
+  }
+
+  .tutorial-frame-badge {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  .tutorial-frame-kicker {
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+  }
+
+  .tutorial-frame-note {
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  .tutorial-frame-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.12);
     color: white;
     font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-align: center;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .tutorial-frame-reset:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .tutorial-frame-reset:focus-visible {
+    outline: 3px solid var(--color-ouro-palido);
+    outline-offset: 2px;
   }
 
   .tutorial-frame-content {
-    zoom: 0.78;
+    zoom: 0.8;
     padding: 1.25rem 0.9rem 1.5rem;
+  }
+
+  .tutorial-frame-content:focus {
+    outline: none;
+  }
+
+  /* Resposta amigável do treino ("Muito bem!", "Você conseguiu!") */
+  .practice-feedback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 1.25rem;
+    border-radius: 20px;
+    background: white;
+    border: 2px solid #8fbf9f;
+    text-align: center;
+    animation: dialog-in 0.25s ease-out;
+  }
+
+  .practice-feedback.is-inline {
+    margin-bottom: 1.25rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .practice-feedback:focus {
+    outline: 3px solid var(--color-ouro);
+    outline-offset: 2px;
+  }
+
+  .practice-feedback-icon {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
+  .practice-feedback-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.6rem;
+    color: var(--color-pinheiro);
+  }
+
+  .practice-feedback-text {
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+
+  /* Confete do treino: canvas dentro do <dialog> (camada do topo), por cima de tudo */
+  .practice-confetti {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    pointer-events: none;
   }
 
   .tutorial-foot {
@@ -1431,7 +1538,7 @@
     }
 
     .tutorial-frame-content {
-      zoom: 0.85;
+      zoom: 0.86;
     }
   }
 
