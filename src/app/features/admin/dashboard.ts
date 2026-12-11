@@ -16,6 +16,7 @@ import { ToastService } from '../../shared/ui/toast';
 import { AdminAuth } from './admin-auth';
 import { AdminData, type ParticipantRow } from './admin-data';
 import { DrawStatusStore } from './draw-status';
+import { MissingGifts } from './missing-gifts';
 
 /** Preferência do organizador neste aparelho (não afeta os participantes). */
 const HIDE_CODES_KEY = 'amigo-secreto:admin:ocultar-codigos';
@@ -29,7 +30,7 @@ const GIFT_PREVIEW = 3;
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard, NoticesChat],
+  imports: [RouterLink, Icon, Avatar, ConfirmDialog, FocusOnInit, DrawStatusCard, NoticesChat, MissingGifts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="screen screen-wide" animate.enter="screen-enter">
@@ -170,6 +171,11 @@ const GIFT_PREVIEW = 3;
           <span>Simular sorteio</span>
         </a>
       </div>
+
+      <!-- Lembrete de presentes para o grupo da família -->
+      @if (!data.loading() && data.rows().length) {
+        <app-missing-gifts [people]="data.rows()" [eventTitle]="event().title" />
+      }
 
       <!-- Participantes -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
