@@ -16,23 +16,22 @@ export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Quem desenha os confetes: o canvas-confetti padrão (tela inteira) ou um canvas próprio. */
+export type ConfettiFire = (options: NonNullable<Parameters<ConfettiFn>[0]>) => unknown;
+
 /** Explosão festiva de confetes e estrelas ao abrir o presente. */
-export async function celebrate(): Promise<void> {
-  if (prefersReducedMotion()) return;
-  const confetti = await preloadConfetti();
+export function burstWith(fire: ConfettiFire): void {
   const base = { colors: COLORS, disableForReducedMotion: true, zIndex: 80, ticks: 260 } as const;
-  void confetti({ ...base, particleCount: 110, spread: 100, startVelocity: 48, origin: { y: 0.55 }, shapes: ['star', 'circle', 'square'], scalar: 1.15 });
+  fire({ ...base, particleCount: 110, spread: 100, startVelocity: 48, origin: { y: 0.55 }, shapes: ['star', 'circle', 'square'], scalar: 1.15 });
   setTimeout(() => {
-    void confetti({ ...base, particleCount: 55, angle: 60, spread: 60, startVelocity: 55, origin: { x: 0, y: 0.75 } });
-    void confetti({ ...base, particleCount: 55, angle: 120, spread: 60, startVelocity: 55, origin: { x: 1, y: 0.75 } });
+    fire({ ...base, particleCount: 55, angle: 60, spread: 60, startVelocity: 55, origin: { x: 0, y: 0.75 } });
+    fire({ ...base, particleCount: 55, angle: 120, spread: 60, startVelocity: 55, origin: { x: 1, y: 0.75 } });
   }, 320);
 }
 
 /** Chuvinha de estrelas douradas ao mostrar o resultado. */
-export async function sparkleStars(): Promise<void> {
-  if (prefersReducedMotion()) return;
-  const confetti = await preloadConfetti();
-  void confetti({
+export function sparkleWith(fire: ConfettiFire): void {
+  fire({
     particleCount: 40,
     spread: 140,
     startVelocity: 26,
@@ -45,6 +44,16 @@ export async function sparkleStars(): Promise<void> {
     zIndex: 80,
     disableForReducedMotion: true,
   });
+}
+
+export async function celebrate(): Promise<void> {
+  if (prefersReducedMotion()) return;
+  burstWith(await preloadConfetti());
+}
+
+export async function sparkleStars(): Promise<void> {
+  if (prefersReducedMotion()) return;
+  sparkleWith(await preloadConfetti());
 }
 
 export function wait(ms: number): Promise<void> {

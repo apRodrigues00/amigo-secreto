@@ -10,7 +10,7 @@ const KEY = 'amigo-secreto:som';
 @Injectable({ providedIn: 'root' })
 export class SoundService {
   readonly enabled = signal<boolean>(readJson<boolean>(KEY, false));
-  private ctx: AudioContext | null = null;
+  private readonly chime = new Chime();
 
   toggle(): void {
     const next = !this.enabled();
@@ -24,7 +24,19 @@ export class SoundService {
 
   /** Deve ser chamado dentro de um toque/clique (exigência dos navegadores). */
   unlock(): void {
-    if (!this.enabled()) return;
+    if (this.enabled()) this.chime.unlock();
+  }
+
+  playChime(volume = 0.7): void {
+    if (this.enabled()) this.chime.play(volume);
+  }
+}
+
+/** O som em si, sem saber de preferências nem do armazenamento do aparelho. */
+export class Chime {
+  private ctx: AudioContext | null = null;
+
+  unlock(): void {
     try {
       const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtor) return;
@@ -36,8 +48,7 @@ export class SoundService {
   }
 
   /** Arpejo suave de sinos (Mi–Sol#–Si–Mi) com brilho de "guizo". */
-  playChime(volume = 0.7): void {
-    if (!this.enabled()) return;
+  play(volume = 0.7): void {
     this.unlock();
     const ctx = this.ctx;
     if (!ctx) return;
